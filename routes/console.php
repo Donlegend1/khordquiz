@@ -2,12 +2,14 @@
 
 use App\Models\Subscription;
 use App\Notifications\TrialEndingSoon;
+use App\Services\Announcements;
 use App\Services\KingsleyKhordPiano\MemberSync;
 use App\Services\PracticeReminders;
 use App\Support\Plans;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
+use Illuminate\Support\Str;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -72,3 +74,9 @@ Artisan::command('notifications:reminders', function (PracticeReminders $reminde
 })->purpose('Send practice reminders and streak alerts that are due');
 
 Schedule::command('notifications:reminders')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
+
+// New quizzes or features: the same announcement Admin → Announcements sends.
+Artisan::command('notifications:announce {title : Short headline} {body : One or two sentences} {--url= : Page to open, e.g. /quiz/intervals}', function (Announcements $announcements) {
+    $sent = $announcements->send($this->argument('title'), $this->argument('body'), $this->option('url') ?: null);
+    $this->info("Announcement sent to {$sent} ".Str::plural('member', $sent).'.');
+})->purpose('Announce new quizzes or features to every member');

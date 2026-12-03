@@ -9,6 +9,7 @@ use App\Models\QuizCompletion;
 use App\Models\QuizSession;
 use App\Models\User;
 use App\Notifications\PerfectScore;
+use App\Services\Milestones;
 use App\Support\MobileCatalog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -51,7 +52,7 @@ class QuizActivityController extends Controller
         ]);
     }
 
-    public function session(Request $request, string $slug): JsonResponse
+    public function session(Request $request, string $slug, Milestones $milestones): JsonResponse
     {
         $quiz = $this->quiz($slug);
         $data = $request->validate([
@@ -98,14 +99,20 @@ class QuizActivityController extends Controller
         }
 
         $markComplete = ($data['completed'] ?? false) || $data['correct'] === $data['total'];
-        if ($markComplete) {
-            QuizCompletion::query()->firstOrCreate(
-                ['user_id' => $user->id, 'slug' => $quiz['slug']],
-                ['completed_at' => $playedAt],
-            );
-        }
+        $newlyCompleted = $markComplete && QuizCompletion::query()->firstOrCreate(
+            ['user_id' => $user->id, 'slug' => $quiz['slug']],
+            ['completed_at' => $playedAt],
+        )->wasRecentlyCreated;
 
-        $this->touchStreak($user);
+        $user->recordPractice();
+        $milestones->appQuizFinished(
+            $user,
+            $quiz,
+            $data['correct'],
+            $data['total'],
+            array_map(fn (array $answer): bool => (bool) $answer['correct'], $data['answers'] ?? []),
+            $newlyCompleted,
+        );
 
         return response()->json([
             'message' => 'Quiz saved.',
@@ -126,20 +133,5 @@ class QuizActivityController extends Controller
         abort_if($quiz === null, 404, 'Quiz not found.');
 
         return $quiz;
-    }
-
-    private function touchStreak(User $user): void
-    {
-        $today = now()->toDateString();
-        $last = $user->last_practiced_on?->toDateString();
-
-        if ($last !== $today) {
-            $user->current_streak = $last === now()->subDay()->toDateString()
-                ? $user->current_streak + 1
-                : 1;
-            $user->longest_streak = max($user->longest_streak, $user->current_streak);
-            $user->last_practiced_on = $today;
-            $user->save();
-        }
     }
 }

@@ -74,6 +74,8 @@ const adminNav = [
     { label: tk('Support inbox'), icon: 'notifications', route: 'admin.support.index', alsoCurrent: ['admin.support.show'] },
     { label: tk('Question reports'), icon: 'support', route: 'admin.question-reports.index' },
     { label: tk('Users'), icon: 'account', route: 'admin.users.index', alsoCurrent: ['admin.users.show'] },
+    { label: tk('Invite links'), icon: 'suggestions', route: 'admin.invite-links.index' },
+    { label: tk('Announcements'), icon: 'announcements', route: 'admin.announcements.index' },
 ];
 
 export default function AppShell({ title, eyebrow, intro, action, children, headerClassName = 'flex', breadcrumbTitle }) {
@@ -414,6 +416,13 @@ function NavIcon({ name }) {
                 <svg {...iconProps}>
                     <path d="M6 9a6 6 0 1112 0c0 4.2 1.3 5.6 1.5 6H4.5c.2-.4 1.5-1.8 1.5-6z" />
                     <path d="M10.3 19a1.8 1.8 0 003.4 0" />
+                </svg>
+            );
+        case 'announcements':
+            return (
+                <svg {...iconProps}>
+                    <path d="M4 10v4h3l6 4V6l-6 4H4z" />
+                    <path d="M16.5 9a4 4 0 010 6M19 6.5a7.5 7.5 0 010 11" />
                 </svg>
             );
         case 'bookmarks':

@@ -9,6 +9,7 @@ use App\Models\QuizMark;
 use App\Models\QuizQuestion;
 use App\Models\QuizSession;
 use App\Notifications\PerfectScore;
+use App\Services\Milestones;
 use App\Support\AddNineSamples;
 use App\Support\AeolianScaleAllKeysSamples;
 use App\Support\AeolianScaleSamples;
@@ -558,7 +559,7 @@ class QuizController extends Controller
 
     // Moves on from a question that's already been graded — refuses to advance
     // an unanswered one, so the position can't skip ahead without a real answer.
-    public function next(Request $request, Quiz $quiz): RedirectResponse
+    public function next(Request $request, Quiz $quiz, Milestones $milestones): RedirectResponse
     {
         $this->ensurePublished($quiz);
         $attempt = $this->activeAttempt($request, $quiz);
@@ -579,7 +580,14 @@ class QuizController extends Controller
             $attempt->status = QuizAttempt::STATUS_COMPLETED;
             $attempt->completed_at = now();
             $attempt->save();
-            $this->archiveCompletedAttempt($attempt);
+            $session = $this->archiveCompletedAttempt($attempt);
+
+            // Only a quiz finished just now counts toward the streak and milestones;
+            // archiving also runs when old results are revisited.
+            if ($session->wasRecentlyCreated) {
+                $attempt->user->recordPractice();
+                $milestones->webQuizFinished($attempt, $session);
+            }
 
             return redirect()->route('quiz.results', $quiz);
         }

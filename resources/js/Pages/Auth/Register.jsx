@@ -38,7 +38,7 @@ function withLinks(sentence, elements) {
     });
 }
 
-export default function Register() {
+export default function Register({ invite }) {
     const t = useTrans();
     const [showPassword, setShowPassword] = useState(false);
     const { data, setData, post, processing, errors, reset } = useForm({
@@ -79,6 +79,14 @@ export default function Register() {
                     </Link>
                     <h1 className="mt-4 text-center text-xl font-bold text-neutral-900">{t('Create your account')}</h1>
                     <p className="mt-2 text-center text-sm text-neutral-500">{t('Start training your ear today.')}</p>
+
+                    {invite && (
+                        <p className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-center text-sm font-medium text-emerald-800">
+                            {invite.months === 1
+                                ? t("You've been invited! Create your account to get 1 month free.")
+                                : t("You've been invited! Create your account to get :months months free.", { months: invite.months })}
+                        </p>
+                    )}
 
                     <form onSubmit={submit} className="mt-6">
                         <div>

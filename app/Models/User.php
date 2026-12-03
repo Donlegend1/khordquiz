@@ -110,6 +110,36 @@ class User extends Authenticatable implements HasLocalePreference
         return Locales::codeFor($this->language);
     }
 
+    /**
+     * Counts today toward the practice streak (in the app timezone, which the
+     * streak alerts use too). Safe to call after every quiz.
+     */
+    public function recordPractice(): void
+    {
+        $today = now()->toDateString();
+        $last = $this->last_practiced_on?->toDateString();
+
+        if ($last === $today) {
+            return;
+        }
+
+        $this->current_streak = $last === now()->subDay()->toDateString() ? $this->current_streak + 1 : 1;
+        $this->longest_streak = max((int) $this->longest_streak, $this->current_streak);
+        $this->last_practiced_on = $today;
+        $this->save();
+    }
+
+    /**
+     * A streak is only still alive if the member practised today or yesterday;
+     * current_streak isn't reset until they next practise.
+     */
+    public function hasLiveStreak(): bool
+    {
+        return $this->current_streak > 0
+            && $this->last_practiced_on !== null
+            && $this->last_practiced_on->toDateString() >= now()->subDay()->toDateString();
+    }
+
     public function preferences(): HasOne
     {
         return $this->hasOne(UserPreference::class);

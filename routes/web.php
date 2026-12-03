@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\Admin\AnnouncementController as AdminAnnouncementController;
 use App\Http\Controllers\Admin\AudioQuizController;
+use App\Http\Controllers\Admin\InviteLinkController as AdminInviteLinkController;
 use App\Http\Controllers\Admin\QuizController as AdminQuizController;
 use App\Http\Controllers\Admin\SupportController as AdminSupportController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
@@ -143,6 +145,15 @@ Route::middleware(['auth', 'verified', 'admin'])
         Route::post('/users/{user}/plan', [AdminUserController::class, 'updatePlan'])->name('users.plan');
         Route::post('/users/{user}/plan/extend', [AdminUserController::class, 'extendPlan'])->name('users.plan.extend');
         Route::post('/users/{user}/plan/cancel', [AdminUserController::class, 'cancelPlan'])->name('users.plan.cancel');
+
+        Route::get('/invite-links', [AdminInviteLinkController::class, 'index'])->name('invite-links.index');
+        Route::post('/invite-links', [AdminInviteLinkController::class, 'store'])->name('invite-links.store');
+        Route::put('/invite-links/{inviteLink}', [AdminInviteLinkController::class, 'update'])->name('invite-links.update');
+        Route::post('/invite-links/{inviteLink}/toggle', [AdminInviteLinkController::class, 'toggle'])->name('invite-links.toggle');
+        Route::delete('/invite-links/{inviteLink}', [AdminInviteLinkController::class, 'destroy'])->name('invite-links.destroy');
+
+        Route::get('/announcements', [AdminAnnouncementController::class, 'index'])->name('announcements.index');
+        Route::post('/announcements', [AdminAnnouncementController::class, 'store'])->middleware('throttle:5,1')->name('announcements.store');
     });
 
 Route::middleware('auth')->group(function () {

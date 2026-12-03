@@ -10,6 +10,8 @@ const BADGES = {
     challenge: { bg: 'bg-rose-50', color: 'text-brand' },
     'friend-perfect': { bg: 'bg-violet-50', color: 'text-violet-600' },
     general: { bg: 'bg-neutral-100', color: 'text-neutral-500' },
+    milestone: { bg: 'bg-amber-50', color: 'text-amber-700' },
+    news: { bg: 'bg-indigo-50', color: 'text-indigo-600' },
     payment: { bg: 'bg-sky-50', color: 'text-sky-600' },
     perfect: { bg: 'bg-amber-50', color: 'text-amber-700' },
     reminder: { bg: 'bg-emerald-50', color: 'text-emerald-700' },
@@ -61,6 +63,21 @@ function BadgeIcon({ kind, className }) {
             return (
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className}>
                     <path d="M4 5.5h16v10H9l-5 4z" />
+                </svg>
+            );
+        case 'milestone':
+            return (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                    <circle cx="12" cy="9" r="5.5" />
+                    <path d="M12 6.5l.8 1.7 1.8.2-1.3 1.2.4 1.8-1.7-.9-1.7.9.4-1.8-1.3-1.2 1.8-.2z" />
+                    <path d="M8.5 13.5L7 21l5-2.5 5 2.5-1.5-7.5" />
+                </svg>
+            );
+        case 'news':
+            return (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                    <path d="M4 10v4h3l6 4V6l-6 4H4z" />
+                    <path d="M16.5 9a4 4 0 010 6M19 6.5a7.5 7.5 0 010 11" />
                 </svg>
             );
         case 'reminder':

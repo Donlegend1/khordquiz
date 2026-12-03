@@ -53,7 +53,7 @@ class PracticeReminders
                     $sent['reminders'] += (int) $this->remind($user, $localNow->toDateString());
                 }
 
-                if ($preferences->streak_alerts && $user->current_streak > 0 && $localNow->hour >= self::STREAK_ALERT_HOUR) {
+                if ($preferences->streak_alerts && $user->hasLiveStreak() && $localNow->hour >= self::STREAK_ALERT_HOUR) {
                     $sent['streak_alerts'] += (int) $this->alertStreak($user, $today);
                 }
             });

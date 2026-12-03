@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\CatalogController;
 use App\Http\Controllers\Api\ChallengeController;
 use App\Http\Controllers\Api\HomeController;
 use App\Http\Controllers\Api\LeaderboardController;
+use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PasswordResetController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ProgressController;
@@ -49,6 +50,10 @@ Route::prefix('v1')->group(function () {
         Route::post('challenges', [ChallengeController::class, 'store']);
         Route::post('challenges/{challenge}/complete', [ChallengeController::class, 'complete']);
         Route::post('challenges/{challenge}/results', [ChallengeController::class, 'result']);
+
+        Route::get('notifications', [NotificationController::class, 'index']);
+        Route::post('notifications/read-all', [NotificationController::class, 'markAllRead']);
+        Route::patch('notifications/{notification}/read', [NotificationController::class, 'markRead']);
 
         Route::get('suggestions', [SuggestionController::class, 'index']);
         Route::post('suggestions', [SuggestionController::class, 'store']);
