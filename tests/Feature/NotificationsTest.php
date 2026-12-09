@@ -2,9 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Models\Challenge;
 use App\Models\Subscription;
 use App\Models\SubscriptionPayment;
 use App\Models\User;
+use App\Notifications\ChallengeFinished;
+use App\Notifications\NewContentReleased;
 use App\Notifications\PerfectScore;
 use App\Notifications\TrialEndingSoon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -73,10 +76,10 @@ class NotificationsTest extends TestCase
         $slug = rawurlencode('Relative Tone Pitch no1');
 
         $this->postJson('/api/v1/quizzes/'.$slug.'/sessions', ['correct' => 20, 'total' => 25])->assertSuccessful();
-        $this->assertSame(0, $member->notifications()->count());
+        $this->assertSame(0, $member->notifications()->where('type', PerfectScore::class)->count());
 
         $this->postJson('/api/v1/quizzes/'.$slug.'/sessions', ['correct' => 25, 'total' => 25])->assertSuccessful();
-        $this->assertSame(['quiz' => 'Relative Tone Pitch #1'], $member->notifications()->sole()->data['params']);
+        $this->assertSame(['quiz' => 'Relative Tone Pitch #1'], $member->notifications()->where('type', PerfectScore::class)->sole()->data['params']);
     }
 
     public function test_a_recorded_payment_creates_a_notification(): void
@@ -107,5 +110,76 @@ class NotificationsTest extends TestCase
         $this->assertSame(2, $notification->data['params']['days']);
         $this->assertSame(0, $endingLater->notifications()->count());
         $this->assertSame(0, $cancelled->notifications()->count());
+    }
+
+    public function test_the_sender_is_notified_when_a_friend_finishes_their_challenge(): void
+    {
+        $sender = User::factory()->create();
+        $sent = Challenge::query()->create(['user_id' => $sender->id, 'mine' => true, 'slug' => 'Relative Tone Pitch no1', 'total' => 25, 'from_name' => 'Me', 'from_score' => 18, 'sent_at' => now()]);
+        $received = Challenge::query()->create(['user_id' => $sender->id, 'mine' => false, 'slug' => 'Relative Tone Pitch no1', 'total' => 25, 'from_name' => 'Ada L.', 'from_score' => 20, 'sent_at' => now()]);
+        Sanctum::actingAs($sender);
+
+        $this->postJson("/api/v1/challenges/{$received->id}/complete", ['score' => 22])->assertSuccessful();
+        $this->assertSame(0, $sender->notifications()->count());
+
+        $this->postJson("/api/v1/challenges/{$sent->id}/results", ['name' => 'Ada L.', 'score' => 21])->assertCreated();
+
+        $notification = $sender->notifications()->sole();
+        $this->assertSame(ChallengeFinished::class, $notification->type);
+        $this->assertSame('lost', $notification->data['outcome']);
+        $this->assertSame(['friend' => 'Ada L.', 'quiz' => 'Relative Tone Pitch #1', 'score' => 21, 'yours' => 18, 'total' => 25], $notification->data['params']);
+    }
+
+    public function test_admins_can_announce_new_content_to_every_active_member(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $member = User::factory()->create();
+        $suspended = User::factory()->create(['suspended_at' => now()]);
+
+        $this->actingAs($member)->post(route('admin.announcements.store'), ['title' => 'Nope', 'body' => 'Nope'])->assertForbidden();
+        $this->actingAs($admin)->post(route('admin.announcements.store'), ['title' => 'New', 'body' => 'Body', 'url' => 'javascript:alert(1)'])
+            ->assertSessionHasErrors('url');
+
+        $this->actingAs($admin)->post(route('admin.announcements.store'), [
+            'title' => 'New: Modal Voicings',
+            'body' => 'Five new quizzes are ready.',
+            'url' => '/quiz/modal-voicings',
+        ])->assertRedirect()->assertSessionHas('success', 'Announcement sent to 2 members.');
+
+        $notification = $member->notifications()->sole();
+        $this->assertSame(NewContentReleased::class, $notification->type);
+        $this->assertSame(['kind' => 'news', 'title' => 'New: Modal Voicings', 'body' => 'Five new quizzes are ready.', 'params' => [], 'url' => '/quiz/modal-voicings'], $notification->data);
+        $this->assertSame(1, $admin->notifications()->count());
+        $this->assertSame(0, $suspended->notifications()->count());
+    }
+
+    public function test_new_content_can_be_announced_from_the_command_line(): void
+    {
+        $member = User::factory()->create();
+
+        $this->artisan('notifications:announce', ['title' => 'New feature', 'body' => 'Try the mistakes review.'])
+            ->expectsOutput('Announcement sent to 1 member.')
+            ->assertSuccessful();
+
+        $this->assertSame('New feature', $member->notifications()->sole()->data['title']);
+    }
+
+    public function test_the_app_can_read_and_clear_the_notification_feed(): void
+    {
+        $member = User::factory()->create();
+        $member->notify(new PerfectScore('Intervals #1'));
+        $member->notify(new PerfectScore('Intervals #2'));
+        User::factory()->create()->notify(new PerfectScore('Someone else'));
+        Sanctum::actingAs($member);
+
+        $this->getJson('/api/v1/notifications')->assertOk()
+            ->assertJsonCount(2, 'notifications')
+            ->assertJsonPath('unread', 2)
+            ->assertJsonPath('notifications.0.kind', 'perfect');
+
+        $first = $member->notifications()->first();
+        $this->patchJson("/api/v1/notifications/{$first->id}/read")->assertOk()->assertJsonPath('unread', 1);
+        $this->postJson('/api/v1/notifications/read-all')->assertOk();
+        $this->assertSame(0, $member->unreadNotifications()->count());
     }
 }

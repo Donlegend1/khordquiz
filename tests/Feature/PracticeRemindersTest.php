@@ -50,6 +50,8 @@ class PracticeRemindersTest extends TestCase
         $atRisk = $this->memberWithPreferences(['reminders' => false, 'timezone' => 'UTC'], ['current_streak' => 6, 'last_practiced_on' => '2026-11-18']);
         $noStreak = $this->memberWithPreferences(['reminders' => false, 'timezone' => 'UTC'], ['current_streak' => 0, 'last_practiced_on' => '2026-11-10']);
         $alertsOff = $this->memberWithPreferences(['reminders' => false, 'streak_alerts' => false, 'timezone' => 'UTC'], ['current_streak' => 4, 'last_practiced_on' => '2026-11-18']);
+        // The streak already broke days ago; current_streak just isn't reset until they practise again.
+        $lapsed = $this->memberWithPreferences(['reminders' => false, 'timezone' => 'UTC'], ['current_streak' => 5, 'last_practiced_on' => '2026-11-15']);
 
         $this->artisan('notifications:reminders')->assertSuccessful();
         $this->artisan('notifications:reminders')->assertSuccessful();
@@ -59,6 +61,7 @@ class PracticeRemindersTest extends TestCase
         $this->assertSame(6, $notification->data['params']['days']);
         $this->assertSame(0, $noStreak->notifications()->count());
         $this->assertSame(0, $alertsOff->notifications()->count());
+        $this->assertSame(0, $lapsed->notifications()->count());
     }
 
     /**
