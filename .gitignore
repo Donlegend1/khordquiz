@@ -28,3 +28,4 @@ Thumbs.db
 
 # Raw source recordings for generating instrument audio (large, not build output)
 /Sound-Samples
+/storage
