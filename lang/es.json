@@ -494,7 +494,7 @@
     "Coming up for beginners": "Próximamente para principiantes",
     "Coming up for intermediates": "Próximamente para nivel intermedio",
     "Compare Needs work with your Strongest results": "Compara A mejorar con tus Más fuertes",
-    "Compare notes to a reference tone, then find the key.": "Compara notas con un tono de referencia y encuentra la tonalidad.",
+    "Compare notes to a reference tone, then find the key.": "Compara notas con un tono de referencia y encuentra la tecla correcta.",
     "Compare the mistake": "Compara el error",
     "Compare your answers": "Compara tus respuestas",
     "Compete live against a friend on the same quiz in real time.": "Compite en directo contra un amigo en el mismo cuestionario.",
@@ -999,7 +999,7 @@
     "Listen to a note, then choose Do, Re, Mi, Fa, So, La or Ti.": "Escucha una nota y luego elige Do, Re, Mi, Fa, So, La o Ti.",
     "Listen to a note, then choose its name. The notes can sound higher or lower than in quiz #1.": "Escucha una nota y luego elige su nombre. Las notas pueden sonar más agudas o más graves que en el cuestionario n.º 1.",
     "Listen to a note. Choose its name.": "Escucha una nota. Elige su nombre.",
-    "Listen to a note. Find the matching key.": "Escucha una nota. Encuentra la tonalidad que coincide.",
+    "Listen to a note. Find the matching key.": "Escucha una nota. Encuentra la tecla que coincide.",
     "Listen to all the notes together": "Escucha todas las notas juntas",
     "Listen to both notes": "Escucha ambas notas",
     "Listen to four chords, then choose a number and a chord type for each one.": "Escucha cuatro acordes y luego elige un número y un tipo de acorde para cada uno.",
@@ -2074,5 +2074,11 @@
     ":friend scored :score/:total on :quiz. You win with :yours/:total!": ":friend sacó :score/:total en :quiz. ¡Ganas con :yours/:total!",
     ":friend scored :score/:total on :quiz and beat your :yours/:total. Time for a rematch?": ":friend sacó :score/:total en :quiz y superó tu :yours/:total. ¿Revancha?",
     ":friend scored :score/:total on :quiz. It’s a tie!": ":friend sacó :score/:total en :quiz. ¡Es un empate!",
-    "Announcements": "Anuncios"
+    "Announcements": "Anuncios",
+    "Illustrated guide": "Guía ilustrada",
+    "Step-by-step guides for every quiz in this category.": "Guías paso a paso para cada quiz de esta categoría.",
+    "Suggestion submitted.": "Sugerencia enviada.",
+    "Coming soon to the :appStore and :googlePlay.": "Próximamente en el :appStore y :googlePlay.",
+    "The KhordQuiz apps for iPhone and Android are on their way. Until then, train your ear right here on the web.": "Las apps de KhordQuiz para iPhone y Android están en camino. Mientras tanto, entrena tu oído aquí en la web.",
+    "Site settings": "Ajustes del sitio"
 }

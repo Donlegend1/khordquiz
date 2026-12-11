@@ -52,7 +52,7 @@ function LogOutModal({ open, onClose }) {
 // Log out and the profile card, instead of flowing with the main list.
 const memberNav = [
     { label: tk('Dashboard'), icon: 'dashboard', route: 'dashboard' },
-    { label: tk('Quiz'), icon: 'quiz', route: 'quiz.categories', alsoCurrent: ['quiz.category', 'quiz.preview', 'quiz.play', 'quiz.results'] },
+    { label: tk('Quiz'), icon: 'quiz', route: 'quiz.categories', alsoCurrent: ['quiz.category', 'quiz.guide', 'quiz.preview', 'quiz.play', 'quiz.results'] },
     { label: tk('Progress'), icon: 'progress', route: 'progress' },
     { label: tk('Rank'), icon: 'rank', route: 'leaderboard' },
     { label: tk('Account'), icon: 'account', route: 'account', alsoCurrent: ['profile.edit', 'account.password', 'account.delete'] },
@@ -76,6 +76,7 @@ const adminNav = [
     { label: tk('Users'), icon: 'account', route: 'admin.users.index', alsoCurrent: ['admin.users.show'] },
     { label: tk('Invite links'), icon: 'suggestions', route: 'admin.invite-links.index' },
     { label: tk('Announcements'), icon: 'announcements', route: 'admin.announcements.index' },
+    { label: tk('Site settings'), icon: 'settings', route: 'admin.site-settings.index' },
 ];
 
 export default function AppShell({ title, eyebrow, intro, action, children, headerClassName = 'flex', breadcrumbTitle }) {
@@ -127,8 +128,8 @@ export default function AppShell({ title, eyebrow, intro, action, children, head
             >
                 <div className="flex h-16 shrink-0 items-center border-b border-black/5 px-5">
                     <Link href={route('dashboard')} aria-label={t('Dashboard')} className="flex items-baseline text-[21px] leading-none tracking-tight" onClick={close}>
-                        <span className="font-sans font-bold text-black">Khord</span>
-                        <span className="font-serif font-semibold text-brand">Quiz</span>
+                        <span className="brand-wordmark font-sans font-bold text-black">Khord</span>
+                        <span className="brand-wordmark-accent font-serif font-semibold text-brand">Quiz</span>
                     </Link>
                 </div>
 
@@ -193,8 +194,8 @@ export default function AppShell({ title, eyebrow, intro, action, children, head
             <div className="lg:pl-72">
                 <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-black/5 bg-[#F6F1EC]/90 px-4 backdrop-blur sm:px-8 lg:hidden">
                     <Link href={route('dashboard')} aria-label={t('Dashboard')} className="flex items-baseline text-lg leading-none tracking-tight">
-                        <span className="font-bold text-black">Khord</span>
-                        <span className="font-serif font-semibold text-brand">Quiz</span>
+                        <span className="brand-wordmark font-bold text-black">Khord</span>
+                        <span className="brand-wordmark-accent font-serif font-semibold text-brand">Quiz</span>
                     </Link>
                     <button
                         type="button"
@@ -211,11 +212,7 @@ export default function AppShell({ title, eyebrow, intro, action, children, head
                 <Breadcrumbs items={items} title={breadcrumbTitle ?? title} />
 
                 <main className="px-4 py-6 sm:px-8 sm:py-8">
-                    {flash?.success && (
-                        <div className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
-                            {flash.success}
-                        </div>
-                    )}
+                    <FlashToast flash={flash} />
 
                     <div className={`mb-6 flex-wrap items-end justify-between gap-4 ${headerClassName}`}>
                         <div>
@@ -294,6 +291,53 @@ function BreadcrumbSep() {
         <svg className="h-3 w-3 shrink-0 text-neutral-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
             <path d="M9 5l7 7-7 7" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
+    );
+}
+
+const FLASH_DURATION = 4000;
+
+// The session's success flash as a toast in the top-right corner. It shows on
+// every response that carries one (even the same text twice) and fades out on its own.
+function FlashToast({ flash }) {
+    const t = useTrans();
+    const [message, setMessage] = useState(null);
+    const [visible, setVisible] = useState(false);
+
+    useEffect(() => {
+        if (!flash?.success) return;
+        setMessage(flash.success);
+        setVisible(true);
+        const timer = setTimeout(() => setVisible(false), FLASH_DURATION);
+        return () => clearTimeout(timer);
+    }, [flash]);
+
+    if (!message) return null;
+
+    return (
+        <div
+            role="status"
+            aria-live="polite"
+            className={`fixed right-4 top-4 z-50 flex max-w-sm items-start gap-3 rounded-2xl border border-emerald-200 bg-white px-4 py-3 shadow-xl transition-all duration-300 ease-out sm:right-6 sm:top-6 ${
+                visible ? 'translate-y-0 opacity-100' : 'pointer-events-none -translate-y-2 opacity-0'
+            }`}
+        >
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
+                <svg className="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+                    <path d="M5 10.5l3.2 3L15 6.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+            </span>
+            <p className="flex-1 pt-1 text-sm font-medium text-neutral-900">{message}</p>
+            <button
+                type="button"
+                onClick={() => setVisible(false)}
+                aria-label={t('Close')}
+                className="rounded-md p-1 text-neutral-400 transition hover:bg-neutral-100 hover:text-neutral-700"
+            >
+                <svg className="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                    <path d="M5 5l10 10M15 5L5 15" strokeLinecap="round" />
+                </svg>
+            </button>
+        </div>
     );
 }
 

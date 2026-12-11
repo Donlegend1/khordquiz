@@ -33,7 +33,7 @@ export default function EditProfile() {
     const { auth } = usePage().props;
     const user = auth.user;
     const { first, last } = splitName(user.name);
-    const { data, setData, patch, processing, errors, recentlySuccessful } = useForm({
+    const { data, setData, patch, processing, errors } = useForm({
         avatar: user.avatar ?? null,
         first_name: first,
         last_name: last,
@@ -44,7 +44,7 @@ export default function EditProfile() {
 
     const submit = (e) => {
         e.preventDefault();
-        patch(route('profile.update'), { preserveScroll: true });
+        patch(route('profile.update'));
     };
 
     return (
@@ -141,11 +141,6 @@ export default function EditProfile() {
                         {t('Cancel')}
                     </Link>
                 </div>
-                {recentlySuccessful && (
-                    <p className="text-center text-sm font-semibold text-emerald-700" role="status">
-                        {t('Profile saved.')}
-                    </p>
-                )}
             </form>
         </AppShell>
     );

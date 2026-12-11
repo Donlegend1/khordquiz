@@ -1,5 +1,6 @@
 import AppShell from '@/Layouts/AppShell';
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import NotificationBadge, { relativeTime } from '@/Components/NotificationBadge';
 import { useEffect, useRef, useState } from 'react';
 import { scoreTone } from '@/lib/scoreColor';
 import { tk, useTrans } from '@/lib/i18n';
@@ -244,84 +245,47 @@ function Achievements({ achievements }) {
     );
 }
 
-// Badge counts match the exact row totals on each page: 5 confused pairs on
-// Mistakes, real bookmark count on Saved, 4 challenges (1 your turn + 1
-// pending + 2 completed) on Challenges.
-const quickAccess = (savedCount) => [
+// Badges: open mistakes, saved quizzes, and challenges waiting on the member's turn.
+const quickAccess = ({ mistakesCount, savedCount, challengesCount }) => [
     { label: tk('For You'), icon: LightbulbIcon, route: 'for-you' },
-    { label: tk('Mistakes'), icon: RefreshIcon, route: 'mistakes', count: 5 },
+    { label: tk('Mistakes'), icon: RefreshIcon, route: 'mistakes', count: mistakesCount },
     { label: tk('Saved'), icon: BookmarkIcon, route: 'saved', count: savedCount },
-    { label: tk('Challenges'), icon: BoltIcon, route: 'challenges', count: 4 },
+    { label: tk('Challenges'), icon: BoltIcon, route: 'challenges', count: challengesCount },
 ];
 
-// Sample content only — there's no notifications feature built yet, so nothing here
-// is tied to real activity.
-const demoNotifications = [
-    {
-        id: 1,
-        icon: FlameIcon,
-        tone: 'bg-orange-50 text-orange-600',
-        title: tk('7-day streak!'),
-        body: tk("You've practiced seven days in a row. Keep it going."),
-        time: tk('2 hours ago'),
-        read: false,
-    },
-    {
-        id: 2,
-        icon: BoltIcon,
-        tone: 'bg-brand/10 text-brand',
-        title: tk(':name challenged you'),
-        titleParams: { name: 'Jordan' },
-        body: tk(':quiz · :count questions'),
-        bodyParams: { quiz: 'Diatonic Intervals', count: 25 },
-        time: tk('5 hours ago'),
-        read: false,
-    },
-    {
-        id: 3,
-        icon: BookIcon,
-        tone: 'bg-sky-50 text-sky-600',
-        title: tk('New category added'),
-        body: tk(':category is now live.'),
-        bodyParams: { category: 'Secondary 9th Chords' },
-        time: tk('Yesterday'),
-        read: false,
-    },
-    {
-        id: 4,
-        icon: PlayIcon,
-        tone: 'bg-neutral-100 text-neutral-600',
-        title: tk('Pick up where you left off'),
-        body: tk(':quiz is 3/4 of the way done.'),
-        bodyParams: { quiz: 'Diatonic Intervals' },
-        time: tk('2 days ago'),
-        read: false,
-    },
-    {
-        id: 5,
-        icon: TargetIcon,
-        tone: 'bg-amber-50 text-amber-700',
-        title: tk('Accuracy is up'),
-        body: tk('Your weekly accuracy climbed to :percent%.'),
-        bodyParams: { percent: 75 },
-        time: tk('3 days ago'),
-        read: false,
-    },
-];
-
-// Quiz/category names inside notification params are catalog keys too.
-const translateParams = (t, params = {}) =>
-    Object.fromEntries(Object.entries(params).map(([key, value]) => [key, typeof value === 'string' ? t(value) : value]));
-
-function NotificationsBell() {
+// The member's latest notifications, the same feed as the Notifications page.
+function NotificationsBell({ feed }) {
     const t = useTrans();
     const [open, setOpen] = useState(false);
-    const [notifications, setNotifications] = useState(demoNotifications);
+    const [notifications, setNotifications] = useState(feed.items);
+    const [unreadCount, setUnreadCount] = useState(feed.unread);
     const containerRef = useRef(null);
-    const unreadCount = notifications.filter((item) => !item.read).length;
 
+    useEffect(() => {
+        setNotifications(feed.items);
+        setUnreadCount(feed.unread);
+    }, [feed]);
+
+    // Updated on screen straight away; the server request just persists it.
     const markAllRead = () => {
         setNotifications((items) => items.map((item) => ({ ...item, read: true })));
+        setUnreadCount(0);
+        router.post(route('notifications.read-all'), {}, { preserveScroll: true, preserveState: true });
+    };
+
+    const openItem = (item) => {
+        setOpen(false);
+        if (item.read) {
+            router.visit(item.url ?? route('notifications'));
+            return;
+        }
+        setNotifications((items) => items.map((entry) => (entry.id === item.id ? { ...entry, read: true } : entry)));
+        setUnreadCount((count) => Math.max(0, count - 1));
+        router.patch(route('notifications.read', item.id), {}, {
+            preserveScroll: true,
+            preserveState: true,
+            onFinish: () => router.visit(item.url ?? route('notifications')),
+        });
     };
 
     useEffect(() => {
@@ -371,37 +335,58 @@ function NotificationsBell() {
                         )}
                     </div>
 
-                    <ul className="max-h-80 divide-y divide-black/5 overflow-y-auto">
-                        {notifications.map((item) => {
-                            const Icon = item.icon;
-                            return (
-                                <li
-                                    key={item.id}
-                                    className={`flex gap-3 px-4 py-3 ${item.read ? '' : 'bg-brand/[0.03]'}`}
-                                >
-                                    <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${item.tone}`}>
-                                        <Icon className="h-4 w-4" />
-                                    </span>
-                                    <div className="min-w-0 flex-1">
-                                        <div className="flex items-center gap-1.5">
-                                            {!item.read && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand" />}
-                                            <p className="text-sm font-medium text-neutral-900">{t(item.title, translateParams(t, item.titleParams))}</p>
+                    {notifications.length === 0 ? (
+                        <p className="px-4 py-8 text-center text-sm text-neutral-500">{t('No notifications yet')}</p>
+                    ) : (
+                        <ul className="max-h-80 divide-y divide-black/5 overflow-y-auto">
+                            {notifications.map((item) => (
+                                <li key={item.id}>
+                                    <button
+                                        type="button"
+                                        onClick={() => openItem(item)}
+                                        className={`flex w-full gap-3 px-4 py-3 text-left transition hover:bg-neutral-50 ${item.read ? '' : 'bg-brand/[0.03]'}`}
+                                    >
+                                        <NotificationBadge kind={item.kind} />
+                                        <div className="min-w-0 flex-1">
+                                            <div className="flex items-center gap-1.5">
+                                                {!item.read && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand" />}
+                                                <p className="text-sm font-medium text-neutral-900">{t(item.title, item.params)}</p>
+                                            </div>
+                                            <p className="mt-0.5 line-clamp-2 text-sm text-neutral-500">{t(item.body, item.params)}</p>
+                                            <p className="mt-1 text-xs text-neutral-400">{relativeTime(Date.parse(item.at), t)}</p>
                                         </div>
-                                        <p className="mt-0.5 text-sm text-neutral-500">{t(item.body, translateParams(t, item.bodyParams))}</p>
-                                        <p className="mt-1 text-xs text-neutral-400">{t(item.time)}</p>
-                                    </div>
+                                    </button>
                                 </li>
-                            );
-                        })}
-                    </ul>
+                            ))}
+                        </ul>
+                    )}
 
+                    <Link
+                        href={route('notifications')}
+                        onClick={() => setOpen(false)}
+                        className="block border-t border-black/5 px-4 py-2.5 text-center text-sm font-semibold text-brand hover:bg-neutral-50"
+                    >
+                        {t('See all')}
+                    </Link>
                 </div>
             )}
         </div>
     );
 }
 
-export default function Dashboard({ streak, stats, resume, continuePracticing, recentQuizzes, achievements, savedCount, goal }) {
+export default function Dashboard({
+    streak,
+    stats,
+    resume,
+    continuePracticing,
+    recentQuizzes,
+    achievements,
+    savedCount,
+    mistakesCount,
+    challengesCount,
+    notifications,
+    goal,
+}) {
     const t = useTrans();
     const { auth } = usePage().props;
     const firstName = auth.user.name.split(' ')[0];
@@ -411,7 +396,7 @@ export default function Dashboard({ streak, stats, resume, continuePracticing, r
             eyebrow={t('Member')}
             title={t('Dashboard')}
             intro={t('Welcome back, :name.', { name: firstName })}
-            action={<NotificationsBell />}
+            action={<NotificationsBell feed={notifications} />}
         >
             <Head title={t('Your training')} />
 
@@ -556,7 +541,7 @@ export default function Dashboard({ streak, stats, resume, continuePracticing, r
                 <h2 className="text-lg font-semibold">{t('Quick Access')}</h2>
 
                 <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                    {quickAccess(savedCount).map((item) => (
+                    {quickAccess({ mistakesCount, savedCount, challengesCount }).map((item) => (
                         <Link
                             key={item.label}
                             href={route(item.route)}

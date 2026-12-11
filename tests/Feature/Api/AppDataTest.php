@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api;
 
+use App\Models\Suggestion;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -74,6 +75,8 @@ class AppDataTest extends TestCase
             ->assertOk()
             ->assertJsonPath('you.is_you', true)
             ->assertJsonPath('you.points', 20);
+
+        Suggestion::query()->create(['author' => 'Philip O.', 'title' => 'Video explanations for failed questions', 'description' => 'A short clip per concept.', 'status' => 'pending', 'votes' => 1]);
 
         $this->getJson('/api/v1/suggestions')
             ->assertOk()

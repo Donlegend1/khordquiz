@@ -736,6 +736,42 @@ class QuizController extends Controller
         ]);
     }
 
+    /**
+     * The category's illustrated guide: every quiz's quick guide on one page, in
+     * catalog order, rendered (and translated) by the same components as the
+     * quiz preview.
+     */
+    public function guide(string $category): Response
+    {
+        $name = $this->resolveCategory($category);
+
+        $published = Quiz::query()
+            ->where('is_published', true)
+            ->where('category', $name)
+            ->get(['title', 'difficulty', 'video_embed'])
+            ->keyBy(fn (Quiz $quiz) => Str::slug($quiz->title));
+
+        $quizzes = collect(QuizCatalog::subcategories($name))
+            ->map(function (string $title) use ($name, $published) {
+                $quiz = $published->get(Str::slug($title));
+
+                return [
+                    'slug' => Str::slug($title),
+                    'title' => $title,
+                    'category' => $name,
+                    'difficulty' => $quiz?->difficulty ?? 'Beginner',
+                    'video_embed' => $quiz?->video_embed,
+                ];
+            })
+            ->values();
+
+        return Inertia::render('Member/IllustratedGuide', [
+            'category' => $name,
+            'categorySlug' => $category,
+            'quizzes' => $quizzes,
+        ]);
+    }
+
     private function resolveCategory(string $slug): string
     {
         $match = collect(Quiz::CATEGORIES)->first(fn ($name) => Str::slug($name) === $slug);

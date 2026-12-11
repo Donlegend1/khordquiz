@@ -853,6 +853,7 @@ function ProgressionChoices({ answered, config, correctAnswer, slots, onChangeSl
 // Dual-tonic/Chordal melodies do), so their black keys should look normal
 // but simply do nothing when tapped — not grayed out, just inert.
 const SEQUENCE_QUIZZES_WITHOUT_CHROMATIC_NOTES = new Set(['3-Note Stepwise', '3-Note with Skips', '5-Note Melodies']);
+const KEY_FLASH_MS = 220;
 
 function SequenceChoices({ answered, length, sequence, correctAnswer, quizTitle, onTap, onUndo, onClear }) {
     const t = useTrans();
@@ -860,6 +861,20 @@ function SequenceChoices({ answered, length, sequence, correctAnswer, quizTitle,
     const slots = Array.from({ length }, (_, index) => sequence[index] ?? null);
     const blackKeysInert = SEQUENCE_QUIZZES_WITHOUT_CHROMATIC_NOTES.has(quizTitle);
     const correctNotes = correctAnswer ? correctAnswer.split(' ') : [];
+
+    // The tapped key flashes green briefly. A state flash rather than :active, which
+    // touch screens show for too short a moment (and they leave the grey hover stuck on).
+    const [pressedKey, setPressedKey] = useState(null);
+    useEffect(() => {
+        if (pressedKey === null) return undefined;
+        const timer = setTimeout(() => setPressedKey(null), KEY_FLASH_MS);
+        return () => clearTimeout(timer);
+    }, [pressedKey]);
+    const tap = (keyId, note) => {
+        setPressedKey(`${keyId}:${Date.now()}`);
+        onTap(note);
+    };
+    const isPressed = (keyId) => pressedKey?.startsWith(`${keyId}:`);
 
     const slotClasses = (note, index) => {
         if (!note) return 'border-dashed border-neutral-300 text-neutral-300';
@@ -921,10 +936,10 @@ function SequenceChoices({ answered, length, sequence, correctAnswer, quizTitle,
                         key={index}
                         type="button"
                         disabled={answered || sequence.length >= length}
-                        onClick={() => onTap(note)}
-                        className={`flex flex-1 items-end justify-center pb-2.5 text-sm font-semibold text-neutral-600 transition-colors duration-100 hover:bg-neutral-50 active:bg-brand active:text-white disabled:pointer-events-none disabled:opacity-30 ${
-                            index < KEYBOARD_WHITE_KEYS.length - 1 ? 'border-r border-neutral-200' : ''
-                        }`}
+                        onClick={() => tap(`w${index}`, note)}
+                        className={`flex flex-1 items-end justify-center pb-2.5 text-sm font-semibold transition-colors duration-100 disabled:pointer-events-none disabled:opacity-30 ${
+                            isPressed(`w${index}`) ? 'bg-emerald-600 text-white' : 'text-neutral-600 [@media(hover:hover)]:hover:bg-neutral-50 active:bg-emerald-600 active:text-white'
+                        } ${index < KEYBOARD_WHITE_KEYS.length - 1 ? 'border-r border-neutral-200' : ''}`}
                     >
                         {notation(note)}
                     </button>
@@ -935,11 +950,13 @@ function SequenceChoices({ answered, length, sequence, correctAnswer, quizTitle,
                         type="button"
                         disabled={answered || sequence.length >= length}
                         onClick={() => {
-                            if (!blackKeysInert) onTap(note);
+                            if (!blackKeysInert) tap(`b${note}`, note);
                         }}
                         style={{ left: blackKeyLeft(afterIndex, KEYBOARD_WHITE_KEYS.length), width: blackKeyWidth(KEYBOARD_WHITE_KEYS.length) }}
-                        className={`absolute top-0 flex h-[62%] items-end justify-center rounded-b-md bg-neutral-900 pb-2 text-xs font-semibold text-white transition-colors duration-100 disabled:pointer-events-none disabled:opacity-30 ${
-                            blackKeysInert ? '' : 'hover:bg-neutral-800 active:bg-brand'
+                        className={`absolute top-0 flex h-[62%] items-end justify-center rounded-b-md pb-2 text-xs font-semibold text-white transition-colors duration-100 disabled:pointer-events-none disabled:opacity-30 ${
+                            isPressed(`b${note}`)
+                                ? 'bg-emerald-600'
+                                : `bg-neutral-900 ${blackKeysInert ? '' : '[@media(hover:hover)]:hover:bg-neutral-800 active:bg-emerald-600'}`
                         }`}
                     >
                         {notation(note)}

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Quiz;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class QuizCategoryGuideContextTest extends TestCase
@@ -35,6 +36,30 @@ class QuizCategoryGuideContextTest extends TestCase
             $this->assertSame('Secondary 7th Chords', $quiz['category']);
             $this->assertArrayHasKey($quiz['title'], $guides);
         }
+    }
+
+    public function test_illustrated_guide_page_lists_every_lesson_in_catalog_order_with_its_own_difficulty(): void
+    {
+        Quiz::factory()->create(['category' => 'Secondary 7th Chords', 'title' => 'Secondary 7th Chords · Level 1', 'difficulty' => 'Advanced']);
+
+        $this->actingAs(User::factory()->create())
+            ->get(route('quiz.guide', ['secondary-7th-chords']))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Member/IllustratedGuide')
+                ->where('category', 'Secondary 7th Chords')
+                ->where('categorySlug', 'secondary-7th-chords')
+                ->has('quizzes', 9)
+                ->where('quizzes.0.title', 'Secondary 7th Chords · Level 1')
+                ->where('quizzes.0.difficulty', 'Advanced')
+                ->where('quizzes.1.difficulty', 'Beginner'));
+    }
+
+    public function test_illustrated_guide_page_is_not_found_for_an_unknown_category(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->get(route('quiz.guide', ['not-a-category']))
+            ->assertNotFound();
     }
 
     public function test_lessons_without_an_uploaded_video_do_not_receive_the_old_generic_video(): void

@@ -1,30 +1,10 @@
 import AppShell from '@/Layouts/AppShell';
-import { Head, usePage } from '@inertiajs/react';
-import { useMemo, useState } from 'react';
+import { Head, router, useForm } from '@inertiajs/react';
+import { useEffect, useMemo, useState } from 'react';
 import { tk, useTrans } from '@/lib/i18n';
 
-// Sample ideas, same as the mobile app's own Suggestions screen (see
-// src/lib/suggestions.ts there): "Sample ideas until suggestions come from the
-// server." Votes and new ideas here are kept in local state only, same as the
-// app — they reset on page reload since there's no suggestions table yet.
-// Sample title/description/reason are translation keys; ideas a member submits
-// here are marked `own` and shown exactly as typed.
-const INITIAL_SUGGESTIONS = [
-    { id: 's1', author: 'Philip O.', title: tk('Video explanations for failed questions'), description: tk('After getting a question wrong, show a short video clip explaining the concept in detail.'), status: 'pending', votes: 13 },
-    { id: 's2', author: 'Matthew L.', title: tk('Dark/Light Theme Toggle'), description: tk('Let me switch the whole app between a dark and a light look.'), status: 'pending', votes: 11 },
-    { id: 's3', author: 'Ada N.', title: tk('More instrument sounds'), description: tk('Play each chord on guitar or strings as well as piano so I can train my ear on other instruments.'), status: 'pending', votes: 9 },
-    { id: 's10', author: 'Chioma A.', title: tk('Streak-about-to-break alert'), description: tk("Notify me in the evening if I still haven't hit my daily goal, so I don't lose my streak overnight."), status: 'pending', votes: 18 },
-    { id: 's11', author: 'Tunde B.', title: tk('Celebrate achievements I unlock'), description: tk('Send a notification the moment I unlock a badge, the same way a perfect score does.'), status: 'pending', votes: 10 },
-    { id: 's12', author: 'David E.', title: tk('Notify me when a challenge arrives'), description: tk('Right now I only get notified about a challenge result — tell me as soon as a friend sends me one too.'), status: 'pending', votes: 14 },
-    { id: 's13', author: 'Bisi K.', title: tk('"Come back" reminder after a few days away'), description: tk("If I haven't practised in a few days, send a gentle nudge to pick it back up."), status: 'pending', votes: 7 },
-    { id: 's4', author: 'Samuel K.', title: tk('Daily practice reminders'), description: tk('Send a reminder at a time I choose so I keep my daily streak going.'), status: 'approved', votes: 21 },
-    { id: 's5', author: 'Grace T.', title: tk('Slower playback option'), description: tk('Slow down the playback speed for melodic dictation on the harder levels.'), status: 'approved', votes: 17 },
-    { id: 's6', author: 'Daniel B.', title: tk('Live quiz battles with friends'), description: tk('Compete live against a friend on the same quiz in real time.'), status: 'declined', votes: 8, reason: tk("Real-time multiplayer requires significant infrastructure investment beyond our current scope. We'll revisit in a future version.") },
-    { id: 's7', author: 'Ruth A.', title: tk('Upload my own audio'), description: tk('Let me upload my own recordings and quiz myself on them.'), status: 'declined', votes: 5, reason: tk("We can't check custom recordings for correct answers yet, so results wouldn't be reliable.") },
-    { id: 's8', author: 'Philip O.', title: tk('Most-confused answers on Progress'), description: tk('Show which answers I mix up most so I know what to practise.'), status: 'done', votes: 24 },
-    { id: 's9', author: 'Matthew L.', title: tk('Review my mistakes'), description: tk('Replay the questions I got wrong in one short review session.'), status: 'done', votes: 19 },
-];
-
+// Members' real suggestions, the same board the mobile app shows. Titles and
+// descriptions are shown exactly as their authors wrote them.
 const TABS = [
     { label: tk('Pending'), value: 'pending' },
     { label: tk('Approved'), value: 'approved' },
@@ -62,45 +42,41 @@ function VoteIcon(props) {
     );
 }
 
-export default function Suggestions() {
+export default function Suggestions({ suggestions: initialSuggestions }) {
     const t = useTrans();
-    const { auth } = usePage().props;
-    const [suggestions, setSuggestions] = useState(INITIAL_SUGGESTIONS);
-    const [votedIds, setVotedIds] = useState(() => new Set());
+    const [suggestions, setSuggestions] = useState(initialSuggestions);
     const [tab, setTab] = useState('pending');
     const [composing, setComposing] = useState(false);
-    const [title, setTitle] = useState('');
-    const [description, setDescription] = useState('');
+    const form = useForm({ title: '', description: '' });
+
+    useEffect(() => setSuggestions(initialSuggestions), [initialSuggestions]);
 
     const visible = useMemo(() => {
         const items = suggestions.filter((item) => item.status === tab);
         return tab === 'pending' ? [...items].sort((a, b) => b.votes - a.votes) : items;
     }, [suggestions, tab]);
 
-    const ready = title.trim().length > 0 && description.trim().length > 0;
+    const ready = form.data.title.trim().length > 0 && form.data.description.trim().length > 0;
 
     function submitIdea() {
-        if (!ready) return;
-        const id = `s${Date.now()}`;
-        setSuggestions((current) => [
-            { id, author: auth.user.name, title: title.trim(), description: description.trim(), status: 'pending', votes: 1, own: true },
-            ...current,
-        ]);
-        setVotedIds((current) => new Set(current).add(id));
-        setTitle('');
-        setDescription('');
-        setComposing(false);
-        setTab('pending');
+        if (!ready || form.processing) return;
+        form.transform((data) => ({ title: data.title.trim(), description: data.description.trim() }));
+        form.post(route('suggestions.store'), {
+            preserveScroll: true,
+            onSuccess: () => {
+                form.reset();
+                setComposing(false);
+                setTab('pending');
+            },
+        });
     }
 
+    // Updated on screen straight away; the server request just persists it.
     function toggleVote(id) {
-        const voted = votedIds.has(id);
-        setSuggestions((current) => current.map((item) => (item.id === id ? { ...item, votes: item.votes + (voted ? -1 : 1) } : item)));
-        setVotedIds((current) => {
-            const next = new Set(current);
-            voted ? next.delete(id) : next.add(id);
-            return next;
-        });
+        setSuggestions((current) =>
+            current.map((item) => (item.id === id ? { ...item, voted: !item.voted, votes: item.votes + (item.voted ? -1 : 1) } : item)),
+        );
+        router.post(route('suggestions.vote', id), {}, { preserveScroll: true, preserveState: true });
     }
 
     return (
@@ -130,9 +106,9 @@ export default function Suggestions() {
                         <label className="text-sm text-neutral-700">{t('Title')}</label>
                         <input
                             type="text"
-                            value={title}
-                            maxLength={80}
-                            onChange={(e) => setTitle(e.target.value)}
+                            value={form.data.title}
+                            maxLength={120}
+                            onChange={(e) => form.setData('title', e.target.value)}
                             placeholder={t('Title (e.g. Ear Training Mode)')}
                             className="w-full rounded-lg border border-neutral-200 px-3 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
                         />
@@ -140,17 +116,20 @@ export default function Suggestions() {
                     <div className="space-y-1.5">
                         <label className="text-sm text-neutral-700">{t('Describe Your Idea')}</label>
                         <textarea
-                            value={description}
-                            maxLength={500}
-                            onChange={(e) => setDescription(e.target.value)}
+                            value={form.data.description}
+                            maxLength={1000}
+                            onChange={(e) => form.setData('description', e.target.value)}
                             placeholder={t('Describe your idea here...')}
                             rows={4}
                             className="w-full resize-none rounded-lg border border-neutral-200 px-3 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
                         />
                     </div>
+                    {(form.errors.title || form.errors.description) && (
+                        <p className="text-sm text-rose-700">{form.errors.title ?? form.errors.description}</p>
+                    )}
                     <button
                         type="button"
-                        disabled={!ready}
+                        disabled={!ready || form.processing}
                         onClick={submitIdea}
                         className="w-full rounded-lg bg-brand py-3 text-sm font-semibold text-white transition-opacity duration-150 disabled:cursor-not-allowed disabled:opacity-40"
                     >
@@ -179,18 +158,17 @@ export default function Suggestions() {
             ) : (
                 <div className="space-y-3">
                     {visible.map((item) => {
-                        const voted = votedIds.has(item.id);
-                        const show = (text) => (item.own ? text : t(text));
+                        const voted = item.voted;
                         const canVote = item.status === 'pending';
                         return (
                             <div key={item.id} className="rounded-2xl border border-black/5 bg-white p-4">
                                 <span className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold ${BADGES[item.status]}`}>
                                     {t(BADGE_LABEL[item.status])}
                                 </span>
-                                <p className="mt-2.5 text-[15px] font-bold text-neutral-900">{show(item.title)}</p>
-                                <p className="mt-1 text-sm leading-relaxed text-neutral-500">{show(item.description)}</p>
+                                <p className="mt-2.5 text-[15px] font-bold text-neutral-900">{item.title}</p>
+                                <p className="mt-1 text-sm leading-relaxed text-neutral-500">{item.description}</p>
                                 {item.reason && (
-                                    <p className="mt-2 text-sm leading-relaxed text-orange-800">{t('Reason: :reason', { reason: show(item.reason) })}</p>
+                                    <p className="mt-2 text-sm leading-relaxed text-orange-800">{t('Reason: :reason', { reason: item.reason })}</p>
                                 )}
                                 <div className="mt-3 flex items-center justify-between border-t border-black/5 pt-3">
                                     <span className="text-sm text-neutral-600">{t('By :author', { author: item.author })}</span>

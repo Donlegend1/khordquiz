@@ -494,7 +494,7 @@
     "Coming up for beginners": "Binnenkort voor beginners",
     "Coming up for intermediates": "Binnenkort voor halfgevorderden",
     "Compare Needs work with your Strongest results": "Vergelijk Werk aan de winkel met je Sterkste resultaten",
-    "Compare notes to a reference tone, then find the key.": "Vergelijk noten met een referentietoon en vind dan de toonsoort.",
+    "Compare notes to a reference tone, then find the key.": "Vergelijk noten met een referentietoon en vind dan de juiste toets.",
     "Compare the mistake": "Vergelijk de fout",
     "Compare your answers": "Vergelijk je antwoorden",
     "Compete live against a friend on the same quiz in real time.": "Speel live tegen een vriend dezelfde quiz, in realtime.",
@@ -999,7 +999,7 @@
     "Listen to a note, then choose Do, Re, Mi, Fa, So, La or Ti.": "Luister naar een noot en kies dan Do, Re, Mi, Fa, So, La of Ti.",
     "Listen to a note, then choose its name. The notes can sound higher or lower than in quiz #1.": "Luister naar een noot en kies dan de naam ervan. De noten kunnen hoger of lager klinken dan in quiz #1.",
     "Listen to a note. Choose its name.": "Luister naar een noot. Kies de naam.",
-    "Listen to a note. Find the matching key.": "Luister naar een noot. Vind de bijbehorende toonsoort.",
+    "Listen to a note. Find the matching key.": "Luister naar een noot. Vind de bijbehorende toets.",
     "Listen to all the notes together": "Luister naar alle noten samen",
     "Listen to both notes": "Luister naar beide noten",
     "Listen to four chords, then choose a number and a chord type for each one.": "Luister naar vier akkoorden en kies dan voor elk een nummer en een akkoordtype.",
@@ -2074,5 +2074,11 @@
     ":friend scored :score/:total on :quiz. You win with :yours/:total!": ":friend scoorde :score/:total op :quiz. Jij wint met :yours/:total!",
     ":friend scored :score/:total on :quiz and beat your :yours/:total. Time for a rematch?": ":friend scoorde :score/:total op :quiz en versloeg jouw :yours/:total. Tijd voor een revanche?",
     ":friend scored :score/:total on :quiz. It’s a tie!": ":friend scoorde :score/:total op :quiz. Gelijkspel!",
-    "Announcements": "Aankondigingen"
+    "Announcements": "Aankondigingen",
+    "Illustrated guide": "Geïllustreerde gids",
+    "Step-by-step guides for every quiz in this category.": "Stapsgewijze gidsen voor elke quiz in deze categorie.",
+    "Suggestion submitted.": "Suggestie verzonden.",
+    "Coming soon to the :appStore and :googlePlay.": "Binnenkort in de :appStore en op :googlePlay.",
+    "The KhordQuiz apps for iPhone and Android are on their way. Until then, train your ear right here on the web.": "De KhordQuiz-apps voor iPhone en Android komen eraan. Train tot die tijd je gehoor gewoon hier op het web.",
+    "Site settings": "Site-instellingen"
 }

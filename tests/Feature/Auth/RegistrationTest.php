@@ -30,6 +30,32 @@ class RegistrationTest extends TestCase
         $response->assertRedirect(route('dashboard', absolute: false));
     }
 
+    public function test_any_four_character_password_is_accepted(): void
+    {
+        $this->post('/register', [
+            'name' => 'Test User',
+            'email' => 'test@example.com',
+            'password' => 'ab1!',
+            'password_confirmation' => 'ab1!',
+            'terms' => true,
+        ]);
+
+        $this->assertAuthenticated();
+    }
+
+    public function test_passwords_shorter_than_four_characters_are_rejected(): void
+    {
+        $this->post('/register', [
+            'name' => 'Test User',
+            'email' => 'test@example.com',
+            'password' => 'abc',
+            'password_confirmation' => 'abc',
+            'terms' => true,
+        ])->assertSessionHasErrors('password');
+
+        $this->assertGuest();
+    }
+
     public function test_registration_requires_accepting_the_terms(): void
     {
         $response = $this->post('/register', [

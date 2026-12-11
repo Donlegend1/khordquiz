@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\AnnouncementController as AdminAnnouncementContro
 use App\Http\Controllers\Admin\AudioQuizController;
 use App\Http\Controllers\Admin\InviteLinkController as AdminInviteLinkController;
 use App\Http\Controllers\Admin\QuizController as AdminQuizController;
+use App\Http\Controllers\Admin\SiteSettingsController as AdminSiteSettingsController;
 use App\Http\Controllers\Admin\SupportController as AdminSupportController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\BillingController;
@@ -19,6 +20,7 @@ use App\Http\Controllers\QuizController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\StripeWebhookController;
 use App\Http\Controllers\SubscriptionPageController;
+use App\Http\Controllers\SuggestionController;
 use App\Http\Controllers\SupportController;
 use App\Http\Controllers\WelcomeController;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
@@ -35,38 +37,38 @@ Route::post('/contact', [ContactController::class, 'store'])
     ->name('contact.store');
 
 Route::get('/dashboard', DashboardController::class)
-    ->middleware(['auth', 'verified'])
+    ->middleware(['auth', 'verified', 'profile-setup'])
     ->name('dashboard');
 
 Route::get('/progress', ProgressController::class)
-    ->middleware(['auth', 'verified'])
+    ->middleware(['auth', 'verified', 'profile-setup'])
     ->name('progress');
 
 Route::patch('/progress/goal', [ProgressController::class, 'updateGoal'])
-    ->middleware(['auth', 'verified'])
+    ->middleware(['auth', 'verified', 'profile-setup'])
     ->name('progress.goal');
 
 Route::get('/settings', [SettingsController::class, 'edit'])
-    ->middleware(['auth', 'verified'])
+    ->middleware(['auth', 'verified', 'profile-setup'])
     ->name('settings');
 
 Route::delete('/settings/progress', [SettingsController::class, 'resetProgress'])
-    ->middleware(['auth', 'verified'])
+    ->middleware(['auth', 'verified', 'profile-setup'])
     ->name('settings.reset-progress');
 
 Route::patch('/settings/language', [SettingsController::class, 'updateLanguage'])
-    ->middleware(['auth', 'verified'])
+    ->middleware(['auth', 'verified', 'profile-setup'])
     ->name('settings.language');
 
 Route::patch('/settings/default-instrument', [SettingsController::class, 'updateDefaultInstrument'])
-    ->middleware(['auth', 'verified'])
+    ->middleware(['auth', 'verified', 'profile-setup'])
     ->name('settings.default-instrument');
 
 Route::patch('/settings/preferences', [SettingsController::class, 'updatePreferences'])
-    ->middleware(['auth', 'verified'])
+    ->middleware(['auth', 'verified', 'profile-setup'])
     ->name('settings.preferences');
 
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware(['auth', 'verified', 'profile-setup'])->group(function () {
     Route::get('/quiz', [QuizController::class, 'categories'])->name('quiz.categories');
     Route::get('/attempt-history', [ProgressController::class, 'history'])->name('quiz.history');
     Route::post('/quiz/play/{quiz:slug}/report', [QuestionReportController::class, 'store'])->middleware('throttle:10,1')->name('quiz.report');
@@ -84,12 +86,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/quiz/play/{quiz:slug}/bookmark', [QuizController::class, 'toggleBookmark'])->name('quiz.bookmark');
     Route::post('/quiz/play/{quiz:slug}/mark-completed', [QuizController::class, 'toggleCompleted'])->name('quiz.mark-completed');
     Route::get('/quiz/play/{quiz:slug}/reference-audio/{group}', [QuizController::class, 'referenceAudioClip'])->name('quiz.reference-audio-clip');
+    // Registered before /quiz/{category}/{quiz?} so "guide" is never read as a quiz slug.
+    Route::get('/quiz/{category}/guide', [QuizController::class, 'guide'])->name('quiz.guide');
     // Registered after /quiz/play/... so "play" is never swallowed as a category slug.
     Route::get('/quiz/{category}/{quiz?}', [QuizController::class, 'category'])->name('quiz.category');
 });
 
 // Previews built with sample data — the real features aren't built yet.
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware(['auth', 'verified', 'profile-setup'])->group(function () {
     Route::get('/for-you', [ProgressController::class, 'forYou'])->name('for-you');
     Route::get('/mistakes', fn () => Inertia::render('Member/Mistakes'))->name('mistakes');
     Route::get('/saved', [QuizController::class, 'saved'])->name('saved');
@@ -97,7 +101,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/leaderboard', LeaderboardController::class)->name('leaderboard');
     Route::get('/account', [SubscriptionPageController::class, 'account'])->name('account');
     Route::get('/subscription', [SubscriptionPageController::class, 'show'])->name('subscription');
-    Route::get('/suggestions', fn () => Inertia::render('Member/Suggestions'))->name('suggestions');
+    Route::get('/suggestions', [SuggestionController::class, 'index'])->name('suggestions');
+    Route::post('/suggestions', [SuggestionController::class, 'store'])->name('suggestions.store');
+    Route::post('/suggestions/{suggestion}/vote', [SuggestionController::class, 'vote'])->name('suggestions.vote');
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications');
     Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
     Route::patch('/notifications/{notification}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
@@ -154,6 +160,9 @@ Route::middleware(['auth', 'verified', 'admin'])
 
         Route::get('/announcements', [AdminAnnouncementController::class, 'index'])->name('announcements.index');
         Route::post('/announcements', [AdminAnnouncementController::class, 'store'])->middleware('throttle:5,1')->name('announcements.store');
+
+        Route::get('/site-settings', [AdminSiteSettingsController::class, 'index'])->name('site-settings.index');
+        Route::put('/site-settings', [AdminSiteSettingsController::class, 'update'])->name('site-settings.update');
     });
 
 Route::middleware('auth')->group(function () {

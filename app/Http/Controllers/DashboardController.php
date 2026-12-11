@@ -2,11 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Challenge;
 use App\Models\Quiz;
+use App\Models\QuizAnswer;
 use App\Models\QuizAttempt;
 use App\Models\QuizMark;
 use App\Models\User;
 use App\Role;
+use App\Services\AdminAnalytics;
+use App\Services\ProgressReport;
+use App\Support\NotificationFeed;
 use App\Support\QuizHistory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -18,12 +23,14 @@ use Inertia\Response;
 
 class DashboardController extends Controller
 {
+    private const NOTIFICATIONS_PREVIEW = 5;
+
     public function __invoke(Request $request): Response
     {
         $user = $request->user();
 
         if ($user->isAdmin()) {
-            return Inertia::render('Admin/Dashboard', $this->adminDashboard());
+            return Inertia::render('Admin/Dashboard', [...$this->adminDashboard(), ...$this->adminAnalytics($request)]);
         }
 
         return Inertia::render('Member/Dashboard', $this->memberDashboard($user));
@@ -110,6 +117,32 @@ class DashboardController extends Controller
     }
 
     /**
+     * The overview's period figures and the audience explorer, both read from
+     * the query string so the period and filters survive a reload.
+     *
+     * @return array<string, mixed>
+     */
+    private function adminAnalytics(Request $request): array
+    {
+        $range = in_array($request->query('range'), AdminAnalytics::RANGES, true) ? $request->query('range') : '30';
+        $analytics = AdminAnalytics::forRange($range, $request->query('start'), $request->query('end'));
+        $filters = collect($request->only(['country', 'language', 'level', 'inactive', 'joined']))
+            ->map(fn ($value) => is_string($value) ? $value : null)
+            ->all();
+
+        return [
+            'period' => [
+                'range' => $range,
+                'start' => $analytics->from->toDateString(),
+                'end' => $analytics->to->copy()->subSecond()->toDateString(),
+            ],
+            'analytics' => $analytics->overview(),
+            'filters' => $filters,
+            'audience' => AdminAnalytics::audience($filters),
+        ];
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function memberDashboard(User $user): array
@@ -164,7 +197,35 @@ class DashboardController extends Controller
             'recentQuizzes' => $completed->take(5)->map(fn (QuizAttempt $attempt) => $this->attemptPayload($attempt))->values(),
             'achievements' => $this->achievements($user, $allAttempts, $completed),
             'savedCount' => QuizMark::query()->where('user_id', $user->id)->where('bookmarked', true)->count(),
+            'mistakesCount' => $this->mistakesCount($user),
+            'challengesCount' => $this->challengesAwaitingTurn($user),
+            'notifications' => [
+                'items' => NotificationFeed::latestFor($user)->take(self::NOTIFICATIONS_PREVIEW)->values(),
+                'unread' => $user->unreadNotifications()->count(),
+            ],
         ];
+    }
+
+    /**
+     * Open mistakes, counted the same way the Mistakes list builds them.
+     */
+    private function mistakesCount(User $user): int
+    {
+        $answers = QuizAnswer::query()->where('user_id', $user->id)->orderBy('answered_at')->get();
+
+        return count(app(ProgressReport::class)->mistakes($answers));
+    }
+
+    /**
+     * Challenges sent to the member that they haven't played yet ("your turn").
+     */
+    private function challengesAwaitingTurn(User $user): int
+    {
+        return Challenge::query()
+            ->where('user_id', $user->id)
+            ->where('mine', false)
+            ->doesntHave('results')
+            ->count();
     }
 
     /**

@@ -2,11 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Models\Challenge;
 use App\Models\Quiz;
 use App\Models\QuizAnswer;
 use App\Models\QuizAttempt;
 use App\Models\QuizQuestion;
 use App\Models\User;
+use App\Notifications\PerfectScore;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -143,5 +145,37 @@ class MemberDashboardTest extends TestCase
             ->where('resume.quiz.slug', $quiz->slug)
             ->where('resume.quiz.categorySlug', 'basic-triads')
             ->where('resume.stopped_at_question', 5));
+    }
+
+    public function test_quick_access_badges_and_bell_use_the_members_real_activity(): void
+    {
+        $member = User::factory()->create();
+        $otherMember = User::factory()->create();
+
+        QuizAnswer::create(['user_id' => $member->id, 'slug' => 'intervals', 'answer' => 'Do', 'kind' => 'single', 'correct' => false, 'answered_at' => now()]);
+        QuizAnswer::create(['user_id' => $member->id, 'slug' => 'intervals', 'answer' => 'Re', 'kind' => 'single', 'correct' => false, 'answered_at' => now()]);
+        QuizAnswer::create(['user_id' => $member->id, 'slug' => 'intervals', 'answer' => 'Re', 'kind' => 'single', 'correct' => true, 'answered_at' => now()]);
+        QuizAnswer::create(['user_id' => $otherMember->id, 'slug' => 'intervals', 'answer' => 'Mi', 'kind' => 'single', 'correct' => false, 'answered_at' => now()]);
+
+        $challenge = ['slug' => 'intervals', 'total' => 25, 'from_name' => 'Ada L.', 'from_score' => 20, 'sent_at' => now()];
+        Challenge::query()->create(['user_id' => $member->id, 'mine' => false, ...$challenge]);
+        Challenge::query()->create(['user_id' => $member->id, 'mine' => true, ...$challenge]);
+        Challenge::query()->create(['user_id' => $otherMember->id, 'mine' => false, ...$challenge]);
+
+        $member->notify(new PerfectScore('Diatonic Intervals'));
+        $this->travel(1)->minutes();
+        $member->notify(new PerfectScore('C Root Position'));
+        $member->notifications()->latest()->first()->markAsRead();
+        $otherMember->notify(new PerfectScore('Someone else'));
+
+        $this->actingAs($member)->get(route('dashboard'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('mistakesCount', 1)
+                ->where('challengesCount', 1)
+                ->has('notifications.items', 2)
+                ->where('notifications.items.0.params.quiz', 'C Root Position')
+                ->where('notifications.items.0.read', true)
+                ->where('notifications.unread', 1));
     }
 }

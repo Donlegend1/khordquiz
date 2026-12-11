@@ -2074,5 +2074,11 @@
     ":friend scored :score/:total on :quiz. You win with :yours/:total!": ":friend fez :score/:total em :quiz. Você venceu com :yours/:total!",
     ":friend scored :score/:total on :quiz and beat your :yours/:total. Time for a rematch?": ":friend fez :score/:total em :quiz e superou seu :yours/:total. Que tal uma revanche?",
     ":friend scored :score/:total on :quiz. It’s a tie!": ":friend fez :score/:total em :quiz. Empate!",
-    "Announcements": "Anúncios"
+    "Announcements": "Anúncios",
+    "Illustrated guide": "Guia ilustrado",
+    "Step-by-step guides for every quiz in this category.": "Guias passo a passo para cada quiz desta categoria.",
+    "Suggestion submitted.": "Sugestão enviada.",
+    "Coming soon to the :appStore and :googlePlay.": "Em breve na :appStore e no :googlePlay.",
+    "The KhordQuiz apps for iPhone and Android are on their way. Until then, train your ear right here on the web.": "Os apps KhordQuiz para iPhone e Android estão a caminho. Até lá, treine seu ouvido aqui na web.",
+    "Site settings": "Configurações do site"
 }

@@ -1,46 +1,77 @@
 import AppShell from '@/Layouts/AppShell';
-import { AudiencePreview, Bars, Metric, Panel, PreviewTable, SignupChart } from '@/Components/Admin/AnalyticsPreview';
-import { Head, Link } from '@inertiajs/react';
+import { Audience, Bars, DataTable, EmptyState, Metric, Panel, SignupChart } from '@/Components/Admin/AnalyticsPreview';
+import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 
 const tabs = ['Overview', 'Audience', 'Marketing', 'SEO'];
-const ranges = { '7': { signups: 84, active: 216, first: 52 }, '30': { signups: 320, active: 864, first: 198 }, '90': { signups: 1288, active: 2310, first: 799 }, custom: { signups: 320, active: 864, first: 198 } };
 const mutedButton = 'inline-flex min-h-11 items-center justify-center rounded-xl border border-neutral-300 bg-white px-4 text-sm font-semibold text-neutral-700 hover:bg-neutral-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700';
+const AUDIENCE_LIMIT = 50;
 
-export default function Dashboard({ stats }) {
-    const [tab, setTab] = useState('Overview');
-    const [range, setRange] = useState('30');
-    const [dates, setDates] = useState({ start: '', end: '' });
-    const values = ranges[range];
+const percent = (part, whole) => (whole > 0 ? `${Math.round((part / whole) * 100)}%` : '—');
+
+function NotConnected({ title, detail }) {
+    return <Panel title={title} detail={detail} action={<span className="rounded-full bg-neutral-100 px-3 py-1 text-xs font-semibold text-neutral-500">Not connected</span>}>
+        <EmptyState>No data is collected for this yet, so there is nothing to show.</EmptyState>
+    </Panel>;
+}
+
+export default function Dashboard({ stats, period, analytics, audience, filters }) {
+    const [tab, setTab] = useState(() => (tabs.includes(route().params.tab) ? route().params.tab : 'Overview'));
+    const [dates, setDates] = useState({ start: period.start, end: period.end });
+
+    const reload = (params) => router.get(route('dashboard'), Object.fromEntries(Object.entries({ ...route().params, ...params }).filter(([, value]) => value !== '' && value != null)), {
+        preserveState: true,
+        preserveScroll: true,
+        replace: true,
+        only: ['period', 'analytics'],
+    });
+    const changeRange = (range) => (range === 'custom' ? reload({ range, start: dates.start, end: dates.end }) : reload({ range, start: null, end: null }));
+    const changeDates = (next) => {
+        setDates(next);
+        if (next.start && next.end && next.start <= next.end) reload({ range: 'custom', ...next });
+    };
+
+    const { signups, signupChange, activeLearners, answeredFirst, completedFirst, returned } = analytics;
+    const changeText = signupChange === null ? 'No signups in the previous period to compare with' : `${signupChange >= 0 ? '↑' : '↓'} ${Math.abs(signupChange)}% compared with the previous period`;
+
     return <AppShell eyebrow="Admin" title="Overview" intro="Understand your audience, growth and learning activity." action={<Link className={mutedButton} href={route('admin.users.index')}>Manage users</Link>}>
         <Head title="Admin overview" />
-        <div className="mb-6 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm leading-relaxed text-sky-900"><strong>Design preview.</strong> Analytics and audience figures below are illustrative sample data. No visitor tracking, email sending, exports or analytics services are connected.</div>
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-            <div aria-label="Admin analytics sections" className="flex max-w-full flex-wrap gap-1 rounded-xl border border-neutral-200 bg-white p-1">{tabs.map(item => <button key={item} aria-pressed={tab === item} onClick={() => setTab(item)} className={`min-h-11 rounded-lg px-4 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-700 ${tab === item ? 'bg-neutral-900 text-white' : 'text-neutral-600 hover:bg-neutral-50'}`}>{item}</button>)}</div>
-            {tab !== 'Audience' && <label className="flex items-center gap-3 text-sm font-medium text-neutral-600">Period<select value={range} onChange={event => setRange(event.target.value)} className="min-h-11 rounded-xl border-neutral-300 bg-white text-sm"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="custom">Custom range</option></select></label>}
+            <div aria-label="Admin analytics sections" className="flex max-w-full flex-wrap gap-1 rounded-xl border border-neutral-200 bg-white p-1">{tabs.map(item => <button key={item} type="button" aria-pressed={tab === item} onClick={() => setTab(item)} className={`min-h-11 rounded-lg px-4 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-700 ${tab === item ? 'bg-neutral-900 text-white' : 'text-neutral-600 hover:bg-neutral-50'}`}>{item}</button>)}</div>
+            {tab === 'Overview' && <label className="flex items-center gap-3 text-sm font-medium text-neutral-600">Period<select value={period.range} onChange={event => changeRange(event.target.value)} className="min-h-11 rounded-xl border-neutral-300 bg-white text-sm"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="custom">Custom range</option></select></label>}
         </div>
-        {range === 'custom' && tab !== 'Audience' && <div className="mb-6 flex flex-wrap items-end gap-4 rounded-xl bg-white p-4">{['start', 'end'].map(key => <label key={key} className="text-xs font-semibold text-neutral-600">{key === 'start' ? 'Start date' : 'End date'}<input type="date" value={dates[key]} min={key === 'end' ? dates.start : undefined} max={key === 'start' ? dates.end || undefined : undefined} onChange={event => setDates({ ...dates, [key]: event.target.value })} className="mt-2 block min-h-11 rounded-lg border-neutral-300 text-sm" /></label>)}<p className="text-xs text-neutral-500">Custom dates are a visual preview; figures use the 30-day sample.</p></div>}
+        {period.range === 'custom' && tab === 'Overview' && <div className="mb-6 flex flex-wrap items-end gap-4 rounded-xl bg-white p-4">{['start', 'end'].map(key => <label key={key} className="text-xs font-semibold text-neutral-600">{key === 'start' ? 'Start date' : 'End date'}<input type="date" value={dates[key]} min={key === 'end' ? dates.start : undefined} max={key === 'start' ? dates.end || undefined : undefined} onChange={event => changeDates({ ...dates, [key]: event.target.value })} className="mt-2 block min-h-11 rounded-lg border-neutral-300 text-sm" /></label>)}<p className="text-xs text-neutral-500">Showing {period.start} to {period.end}.</p></div>}
 
         {tab === 'Overview' && <div className="space-y-6">
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><Metric label="New signups" value={values.signups.toLocaleString()} detail="↑ 18% compared with previous period · sample" tone="blue" /><Metric label="Active learners" value={values.active.toLocaleString()} detail="Unique members who answered a question · sample" tone="green" /><Metric label="First-quiz completion" value="62%" detail={`${values.first} of ${values.signups} new members · sample`} /><Metric label="Returned within 7 days" value="37%" detail="New members with a full 7-day follow-up window · sample" tone="amber" /></div>
-            <div className="grid gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]"><Panel title="New signups" detail="Example growth over the selected period."><SignupChart range={range} /></Panel><Panel title="From signup to practice" detail="Sample onboarding funnel for new members."><Bars rows={[{ label: 'Created an account', value: values.signups }, { label: 'Answered their first question', value: Math.round(values.signups * .81) }, { label: 'Completed their first quiz', value: values.first }]} /></Panel></div>
-            <div className="grid gap-6 lg:grid-cols-2"><Panel title="Member countries" detail="Self-reported profile country, not visitor location. Sample member counts."><Bars rows={[{ label: 'Nigeria', value: 148 }, { label: 'United States', value: 102 }, { label: 'United Kingdom', value: 76 }, { label: 'Germany', value: 54 }]} /><p className="mt-5 rounded-lg bg-neutral-50 p-3 text-xs text-neutral-500">Country not provided: 42 members · sample</p></Panel><Panel title="Preferred languages" detail="Sample profile language preferences for content and translation planning."><Bars rows={[{ label: 'English', value: 296 }, { label: 'Portuguese', value: 84 }, { label: 'German', value: 54 }, { label: 'Dutch', value: 31 }]} /></Panel></div>
-            <Panel title="Popular quiz categories" detail="Distinct learners and completed runs, including retries. Sample counts."><PreviewTable headings={['Category', 'Learners', 'Completed attempts']} rows={[[ 'Relative Pitch', '248', '612' ], [ 'Basic Triads', '192', '438' ], [ 'Melodic Dictation', '154', '306' ], [ 'Intervals', '126', '284' ]]} /></Panel>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <Metric label="New signups" value={signups.toLocaleString()} detail={changeText} tone="blue" />
+                <Metric label="Active learners" value={activeLearners.toLocaleString()} detail="Unique members who answered a question in this period" tone="green" />
+                <Metric label="First-quiz completion" value={percent(completedFirst, signups)} detail={`${completedFirst} of ${signups} new members have completed a quiz`} />
+                <Metric label="Returned within 7 days" value={percent(returned.returned, returned.eligible)} detail={returned.eligible ? `${returned.returned} of ${returned.eligible} new members who joined at least a week ago practised again in their first week` : 'No new members have had a full week yet'} tone="amber" />
+            </div>
+            <div className="grid gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+                <Panel title="New signups" detail={`${period.start} to ${period.end}, per ${analytics.signupBucket}.`}><SignupChart series={analytics.signupSeries} /></Panel>
+                <Panel title="From signup to practice" detail="Members who joined in this period, and how far they have got."><Bars rows={[{ label: 'Created an account', value: signups }, { label: 'Answered their first question', value: answeredFirst }, { label: 'Completed their first quiz', value: completedFirst }]} /></Panel>
+            </div>
+            <div className="grid gap-6 lg:grid-cols-2">
+                <Panel title="Member countries" detail="Self-reported profile country, not visitor location. All members."><Bars rows={analytics.countries} empty="No members have set a country yet." />{analytics.countryMissing > 0 && <p className="mt-5 rounded-lg bg-neutral-50 p-3 text-xs text-neutral-500">Country not provided: {analytics.countryMissing.toLocaleString()} {analytics.countryMissing === 1 ? 'member' : 'members'}</p>}</Panel>
+                <Panel title="Preferred languages" detail="The app language each member has chosen. All members."><Bars rows={analytics.languages} empty="No members yet." /></Panel>
+            </div>
+            <Panel title="Popular quiz categories" detail="Distinct learners and completed runs in this period, including retries."><DataTable headings={['Category', 'Learners', 'Completed runs']} empty="No quizzes were completed in this period." rows={analytics.categories.map(row => [row.category, row.learners.toLocaleString(), row.completed.toLocaleString()])} /></Panel>
         </div>}
 
-        {tab === 'Audience' && <AudiencePreview />}
+        {tab === 'Audience' && <Audience audience={audience} filters={filters} limit={AUDIENCE_LIMIT} />}
 
         {tab === 'Marketing' && <div className="space-y-6">
-            <div className="grid gap-4 sm:grid-cols-3"><Metric label="Visitors" value="4,820" detail="Sample traffic estimate" tone="blue" /><Metric label="Visitor → signup" value="6.6%" detail="320 attributed signups / 4,820 visitors · sample" /><Metric label="Email subscribers" value="246" detail="Members opted into marketing emails · sample" tone="green" /></div>
-            <Panel title="Traffic sources" detail="Where visitors discover the site. Source attribution is not connected."><PreviewTable headings={['Source', 'Visitors', 'Attributed signups', 'Signup rate']} rows={[[ 'Google search', '1,800', '126', '7.0%' ], [ 'YouTube', '1,100', '88', '8.0%' ], [ 'Instagram', '850', '34', '4.0%' ], [ 'Email', '420', '42', '10.0%' ], [ 'Direct / other', '650', '30', '4.6%' ]]} /></Panel>
-            <Panel title="Campaign performance" detail="Sample results for tagged campaign links. Actual attribution requires tracking integration."><PreviewTable headings={['Campaign', 'Source / medium', 'Visits', 'Signups']} rows={[[ 'Ear training introduction', 'youtube / video', '620', '49' ], [ 'Weekly practice reminder', 'newsletter / email', '240', '24' ], [ 'Beginner listening challenge', 'instagram / social', '380', '15' ]]} /></Panel>
-            <Panel title="Email audience" detail="Preview segments for future campaigns."><div className="grid gap-4 sm:grid-cols-3"><Metric label="Subscribed" value="246" detail="Eligible sample marketing audience" /><Metric label="Inactive 14+ days" value="72" detail="Sample re-engagement segment" /><Metric label="New beginners" value="58" detail="Sample welcome segment" /></div><button onClick={() => setTab('Audience')} className={`${mutedButton} mt-5`}>Explore audience</button></Panel>
+            <NotConnected title="Traffic sources" detail="Where visitors discover the site. Needs visitor tracking, which isn't set up." />
+            <NotConnected title="Campaign performance" detail="Results for tagged campaign links. Needs campaign attribution, which isn't set up." />
+            <NotConnected title="Email audience" detail="Marketing email segments. Members can't opt into marketing emails yet, and email sending isn't connected." />
         </div>}
 
         {tab === 'SEO' && <div className="space-y-6">
-            <Panel title="Google Search performance" detail="Search Console is not connected. All search figures shown here are examples." action={<span className="rounded-full bg-neutral-100 px-3 py-1 text-xs font-semibold text-neutral-500">Not connected</span>}><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><Metric label="Search clicks" value="1,260" detail="Sample" tone="blue" /><Metric label="Search impressions" value="28,000" detail="Sample" /><Metric label="Click-through rate" value="4.5%" detail="Clicks divided by impressions · sample" /><Metric label="Average position" value="12.4" detail="Search Console average · sample" /></div></Panel>
-            <Panel title="Top search queries" detail="Example searches that could lead visitors to KhordQuiz."><PreviewTable headings={['Search query', 'Clicks', 'Impressions', 'CTR']} rows={[[ 'ear training quiz', '420', '8,400', '5.0%' ], [ 'chord recognition practice', '280', '7,000', '4.0%' ], [ 'learn musical intervals', '180', '4,500', '4.0%' ]]} /></Panel>
-            <Panel title="Top landing pages" detail="Sample Google Search entry pages; public page tracking is not connected."><PreviewTable headings={['Page', 'Search clicks', 'Impressions', 'CTR']} rows={[[ '/', '940', '20,000', '4.7%' ], [ '/pricing', '200', '5,000', '4.0%' ], [ 'Other public pages', '120', '3,000', '4.0%' ]]} /></Panel>
+            <NotConnected title="Google Search performance" detail="Clicks, impressions and positions from Google Search Console." />
+            <NotConnected title="Top search queries" detail="Searches that lead visitors to KhordQuiz, from Google Search Console." />
+            <NotConnected title="Top landing pages" detail="Public pages visitors enter from search, from Google Search Console." />
         </div>}
 
         <section className="mt-8 rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6"><div className="flex flex-wrap items-center justify-between gap-4"><div><h2 className="font-semibold">Catalog management</h2><p className="mt-1 text-sm text-neutral-500">{stats?.publishedQuizzes ?? '—'} published quizzes · existing live catalog</p></div><div className="flex flex-wrap gap-3"><Link href={route('admin.quizzes.index')} className={mutedButton}>Manage quizzes</Link><Link href={route('admin.quizzes.create')} className="inline-flex min-h-11 items-center rounded-xl bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-dark">Add quiz</Link></div></div></section>

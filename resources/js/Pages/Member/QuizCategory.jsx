@@ -1,45 +1,11 @@
-import VideoEmbed from '@/Components/Quiz/VideoEmbed';
 import { QuizVideoContext } from '@/Components/Quiz/QuizQuickGuide';
+import VideoEmbed from '@/Components/Quiz/VideoEmbed';
 import { shuffled, reshuffleAvoiding } from '@/lib/referenceAudio';
 import InstrumentIcon, { FAMILY_INSTRUMENTS } from '@/Components/Quiz/InstrumentIcon';
 import instrumentIcons from '@/data/instrumentIcons.json';
-import illustratedGuides from '@/data/illustratedGuides.json';
-import IllustratedGuideDialog from '@/Components/Quiz/IllustratedGuideDialog';
-import ScaleGuide from '@/Components/Quiz/ScaleGuide';
-import scaleGuides from '@/data/scaleGuides.json';
-import modalVoicingGuides from '@/data/modalVoicingGuides.json';
-import ModalHarmonyGuide from '@/Components/Quiz/ModalHarmonyGuide';
-import modalHarmonyGuides from '@/data/modalHarmonyGuides.json';
-import ProgressionGuide from '@/Components/Quiz/ProgressionGuide';
-import progressionGuides from '@/data/progressionGuides.json';
-import chordNamingGuides from '@/data/chordNamingGuides.json';
-import dominantExtensionGuides from '@/data/dominantExtensionGuides.json';
-import minorExtensionGuides from '@/data/minorExtensionGuides.json';
-import ChordExtensionGuide from '@/Components/Quiz/ChordExtensionGuide';
-import majorExtensionGuides from '@/data/majorExtensionGuides.json';
-import ChordToneGuide from '@/Components/Quiz/ChordToneGuide';
-import chordToneGuides from '@/data/chordToneGuides.json';
-import thirteenthChordGuides from '@/data/thirteenthChordGuides.json';
-import secondaryEleventhGuides from '@/data/secondaryEleventhGuides.json';
-import eleventhChordGuides from '@/data/eleventhChordGuides.json';
-import secondaryNinthGuides from '@/data/secondaryNinthGuides.json';
-import ninthChordGuides from '@/data/ninthChordGuides.json';
-import secondarySeventhGuides from '@/data/secondarySeventhGuides.json';
-import seventhChordGuides from '@/data/seventhChordGuides.json';
-import addNineGuides from '@/data/addNineGuides.json';
-import BasicTriadGuide from '@/Components/Quiz/BasicTriadGuide';
-import basicTriadGuides from '@/data/basicTriadGuides.json';
-import IntervalGuide from '@/Components/Quiz/IntervalGuide';
-import intervalGuides from '@/data/intervalGuides.json';
-import MelodicDictationGuide from '@/Components/Quiz/MelodicDictationGuide';
-import melodicDictationGuides from '@/data/melodicDictationGuides.json';
+import QuizGuide, { hasQuizGuide } from '@/Components/Quiz/QuizGuide';
 import AudioStimulus from '@/Components/Quiz/AudioStimulus';
 import AppShell from '@/Layouts/AppShell';
-import ChordNamingGuide from '@/Components/Quiz/ChordNamingGuide';
-import PitchQuizGuide from '@/Components/Quiz/PitchQuizGuide';
-import RelativeTonePitchGuide from '@/Components/Quiz/RelativeTonePitchGuide';
-import NotePairGuide from '@/Components/Quiz/NotePairGuide';
-import KeyFindingGuide from '@/Components/Quiz/KeyFindingGuide';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { tk, useTrans } from '@/lib/i18n';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -818,23 +784,6 @@ function DetailPane({ quiz, standalone = false }) {
         );
     }
 
-    const chordQualityGuide = basicTriadGuides[quiz.title] ?? addNineGuides[quiz.title] ?? seventhChordGuides[quiz.title] ?? ninthChordGuides[quiz.title] ?? eleventhChordGuides[quiz.title] ?? thirteenthChordGuides[quiz.title]
-        ?? (quiz.category === 'Secondary 7th Chords' ? secondarySeventhGuides[quiz.title] : null)
-        ?? (quiz.category === 'Secondary 9th Chords' ? secondaryNinthGuides[quiz.title] : null)
-        ?? (quiz.category === 'Secondary 11th Chords' ? secondaryEleventhGuides[quiz.title] : null);
-    const scaleGuide = scaleGuides[quiz.title];
-    const modalHarmonyGuide = modalHarmonyGuides[quiz.title] ?? modalVoicingGuides[quiz.title];
-    const progressionGuide = quiz.category === 'Chord Progressions' ? progressionGuides[quiz.title] : null;
-    const extensionGuide = majorExtensionGuides[quiz.title] ?? minorExtensionGuides[quiz.title] ?? dominantExtensionGuides[quiz.title];
-    const hasChordToneGuide = Object.hasOwn(chordToneGuides, quiz.title);
-    const hasBasicTriadGuide = Boolean(chordQualityGuide);
-    const hasIntervalGuide = Object.hasOwn(intervalGuides, quiz.title);
-    const hasMelodicDictationGuide = Object.hasOwn(melodicDictationGuides, quiz.title);
-    const hasNamingGuide = Object.hasOwn(chordNamingGuides, quiz.title);
-    const hasPitchGuide = ['Find the Note', 'Find the Pitch'].includes(quiz.title);
-    const hasRelativeTonePitchGuide = ['Relative Tone Pitch #1', 'Relative Tone Pitch #2'].includes(quiz.title);
-    const hasNotePairGuide = /^(Melodic|Harmonic) (Second|Third|Fourth|Fifth|Sixth|Seventh)$/.test(quiz.title);
-    const hasKeyFindingGuide = ['Find the Key #1', 'Find the Key #2'].includes(quiz.title);
     const resuming = quiz.status === 'in_progress';
     const completed = quiz.status === 'completed';
     // Cheap on purpose: whether this quiz has any reference pool at all, not
@@ -901,107 +850,9 @@ function DetailPane({ quiz, standalone = false }) {
             </div>
 
             <QuizVideoContext.Provider value={quiz.video_embed}>
-            {scaleGuide ? (
-                <ScaleGuide
-                    guide={scaleGuide}
-                    difficulty={quiz.difficulty}
-                    onListen={() => setAudioModalOpen(true)}
-                    listenAvailable={hasReferenceAudio}
-                    listenDisabled={soundMissing}
-                />
-            ) : modalHarmonyGuide ? (
-                <ModalHarmonyGuide
-                    guide={modalHarmonyGuide}
-                    difficulty={quiz.difficulty}
-                    onListen={() => setAudioModalOpen(true)}
-                    listenAvailable={hasReferenceAudio}
-                    listenDisabled={soundMissing}
-                />
-            ) : progressionGuide ? (
-                <ProgressionGuide
-                    guide={progressionGuide}
-                    difficulty={quiz.difficulty}
-                    onListen={() => setAudioModalOpen(true)}
-                    listenAvailable={hasReferenceAudio}
-                    listenDisabled={soundMissing}
-                />
-            ) : extensionGuide ? (
-                <ChordExtensionGuide
-                    guide={extensionGuide}
-                    difficulty={quiz.difficulty}
-                    onListen={() => setAudioModalOpen(true)}
-                    listenAvailable={hasReferenceAudio}
-                    listenDisabled={soundMissing}
-                />
-            ) : hasChordToneGuide ? (
-                <ChordToneGuide
-                    quizTitle={quiz.title}
-                    difficulty={quiz.difficulty}
-                    onListen={() => setAudioModalOpen(true)}
-                    listenAvailable={hasReferenceAudio}
-                    listenDisabled={soundMissing}
-                />
-            ) : hasBasicTriadGuide ? (
-                <BasicTriadGuide
-                    guide={chordQualityGuide}
-                    quizTitle={quiz.title}
-                    difficulty={quiz.difficulty}
-                    onListen={() => setAudioModalOpen(true)}
-                    listenAvailable={hasReferenceAudio}
-                    listenDisabled={soundMissing}
-                />
-            ) : hasIntervalGuide ? (
-                <IntervalGuide
-                    quizTitle={quiz.title}
-                    difficulty={quiz.difficulty}
-                    onListen={() => setAudioModalOpen(true)}
-                    listenAvailable={hasReferenceAudio}
-                    listenDisabled={soundMissing}
-                />
-            ) : hasMelodicDictationGuide ? (
-                <MelodicDictationGuide
-                    quizTitle={quiz.title}
-                    difficulty={quiz.difficulty}
-                    onListen={() => setAudioModalOpen(true)}
-                    listenAvailable={hasReferenceAudio}
-                    listenDisabled={soundMissing}
-                />
-            ) : hasNamingGuide ? (
-                <ChordNamingGuide
-                    quizTitle={quiz.title}
-                    difficulty={quiz.difficulty}
-                    onListen={() => setAudioModalOpen(true)}
-                    listenAvailable={hasReferenceAudio}
-                    listenDisabled={soundMissing}
-                />
-            ) : hasPitchGuide ? (
-                <PitchQuizGuide
-                    quizTitle={quiz.title}
-                    difficulty={quiz.difficulty}
-                    onListen={() => setAudioModalOpen(true)}
-                    listenAvailable={hasReferenceAudio}
-                    listenDisabled={soundMissing}
-                />
-            ) : hasRelativeTonePitchGuide ? (
-                <RelativeTonePitchGuide
-                    quizTitle={quiz.title}
-                    difficulty={quiz.difficulty}
-                    onListen={() => setAudioModalOpen(true)}
-                    listenAvailable={hasReferenceAudio}
-                    listenDisabled={soundMissing}
-                />
-            ) : hasNotePairGuide ? (
-                <NotePairGuide
-                    quizTitle={quiz.title}
-                    difficulty={quiz.difficulty}
-                    onListen={() => setAudioModalOpen(true)}
-                    listenAvailable={hasReferenceAudio}
-                    listenDisabled={soundMissing}
-                />
-            ) : hasKeyFindingGuide ? (
-                <KeyFindingGuide
-                    quizTitle={quiz.title}
-                    difficulty={quiz.difficulty}
+            {hasQuizGuide(quiz) ? (
+                <QuizGuide
+                    quiz={quiz}
                     onListen={() => setAudioModalOpen(true)}
                     listenAvailable={hasReferenceAudio}
                     listenDisabled={soundMissing}
@@ -1049,7 +900,7 @@ function DetailPane({ quiz, standalone = false }) {
                     type="button"
                     disabled={processing || soundMissing}
                     onClick={start}
-                    className="flex-1 rounded-xl bg-neutral-900 py-3.5 text-sm font-bold text-white transition-opacity duration-150 hover:opacity-90 disabled:opacity-60"
+                    className="flex-1 rounded-xl bg-brand py-3.5 text-sm font-bold text-white transition-colors duration-150 hover:bg-brand-dark disabled:opacity-60"
                 >
                     {completed || quiz.score != null ? t('Retry Quiz') : resuming ? t('Continue Quiz') : t('Start Quiz')}
                 </button>
@@ -1142,8 +993,7 @@ function DetailPane({ quiz, standalone = false }) {
 
 export default function QuizCategory({ category, categorySlug, selectedSlug, quizzes, progress }) {
     const t = useTrans();
-    const [guideOpen, setGuideOpen] = useState(false);
-    const illustratedGuide = illustratedGuides[category];
+    const hasIllustratedGuide = quizzes.some((quiz) => hasQuizGuide(quiz));
     const selected = quizzes.find((quiz) => quiz.slug === selectedSlug) ?? quizzes[0] ?? null;
 
     return (
@@ -1153,21 +1003,19 @@ export default function QuizCategory({ category, categorySlug, selectedSlug, qui
             intro={t('Choose a quiz')}
             headerClassName={selectedSlug ? 'hidden xl:flex' : 'flex'}
             breadcrumbTitle={selectedSlug ? t(selected?.title) : t(category)}
-            action={illustratedGuide && (
+            action={hasIllustratedGuide && (
                 <div className="w-full lg:w-auto lg:self-center">
-                    <button type="button" onClick={() => setGuideOpen(true)} aria-haspopup="dialog" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-700 transition-colors hover:border-neutral-400 hover:text-neutral-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+                    <Link href={route('quiz.guide', { category: categorySlug })} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-700 transition-colors hover:border-neutral-400 hover:text-neutral-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
                         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 shrink-0">
                             <path d="M14 3H6a1 1 0 00-1 1v16a1 1 0 001 1h12a1 1 0 001-1V8z" />
                             <path d="M14 3v5h5M8 12h8M8 16h6" />
                         </svg>
                         {t('View illustrated guide')}
-                        <span className="sr-only"> {t('(PDF, :pages pages, opens inside KhordQuiz)', { pages: illustratedGuide.pages })}</span>
-                    </button>
+                    </Link>
                 </div>
             )}
         >
             <Head title={selected ? `${t(selected.title)} · ${t(category)}` : t(category)} />
-            <IllustratedGuideDialog guide={illustratedGuide} open={guideOpen} onClose={() => setGuideOpen(false)} />
 
 
             {/* Phones and tablets: the list and preview are separate screens, like the app — never

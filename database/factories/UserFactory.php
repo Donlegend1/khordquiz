@@ -32,6 +32,7 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'role' => Role::Member,
+            'avatar' => 'piano',
             'current_streak' => 0,
             'longest_streak' => 0,
             'last_practiced_on' => null,
@@ -58,6 +59,16 @@ class UserFactory extends Factory
     /**
      * Indicate that the user is an admin.
      */
+    /**
+     * A member who hasn't finished the profile-setup step yet.
+     */
+    public function withoutProfileSetup(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'avatar' => null,
+        ]);
+    }
+
     public function admin(): static
     {
         return $this->state(fn (array $attributes) => [

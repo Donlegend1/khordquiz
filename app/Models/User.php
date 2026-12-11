@@ -60,6 +60,14 @@ class User extends Authenticatable implements HasLocalePreference
         ];
     }
 
+    /**
+     * The profile-setup step saves an avatar, so a member without one hasn't done it yet.
+     */
+    public function hasCompletedProfileSetup(): bool
+    {
+        return $this->avatar !== null;
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === Role::Admin;

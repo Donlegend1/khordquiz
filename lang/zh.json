@@ -2074,5 +2074,11 @@
     ":friend scored :score/:total on :quiz. You win with :yours/:total!": ":friend 在 :quiz 中得了 :score/:total。你以 :yours/:total 获胜！",
     ":friend scored :score/:total on :quiz and beat your :yours/:total. Time for a rematch?": ":friend 在 :quiz 中得了 :score/:total，超过了你的 :yours/:total。来一场复赛？",
     ":friend scored :score/:total on :quiz. It’s a tie!": ":friend 在 :quiz 中得了 :score/:total。平局！",
-    "Announcements": "公告"
+    "Announcements": "公告",
+    "Illustrated guide": "图解指南",
+    "Step-by-step guides for every quiz in this category.": "本类别中每个测验的分步指南。",
+    "Suggestion submitted.": "建议已提交。",
+    "Coming soon to the :appStore and :googlePlay.": "即将登陆 :appStore 和 :googlePlay。",
+    "The KhordQuiz apps for iPhone and Android are on their way. Until then, train your ear right here on the web.": "适用于 iPhone 和 Android 的 KhordQuiz 应用即将推出。在此之前，就在网页上训练你的听力吧。",
+    "Site settings": "网站设置"
 }
