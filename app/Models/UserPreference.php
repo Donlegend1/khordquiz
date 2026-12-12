@@ -8,6 +8,8 @@ use Illuminate\Support\Carbon;
 
 class UserPreference extends Model
 {
+    private const DEFAULT_APPEARANCE = 'Light';
+
     public const APPEARANCES = ['System', 'Light', 'Dark'];
 
     public const NOTATIONS = ['Solfège', 'Numbers'];
@@ -51,7 +53,7 @@ class UserPreference extends Model
 
     public static function forUser(User $user): self
     {
-        $preferences = self::query()->firstOrCreate(['user_id' => $user->id]);
+        $preferences = self::query()->firstOrCreate(['user_id' => $user->id], ['appearance' => self::DEFAULT_APPEARANCE]);
 
         // A freshly inserted row doesn't load its column defaults back.
         return $preferences->wasRecentlyCreated ? $preferences->refresh() : $preferences;
@@ -101,7 +103,7 @@ class UserPreference extends Model
     {
         return [
             'timezone' => $this->timezone,
-            'appearance' => $this->appearance ?? 'System',
+            'appearance' => $this->appearance ?? self::DEFAULT_APPEARANCE,
             'notation' => $this->notation ?? 'Solfège',
             'sound_effects' => (bool) ($this->sound_effects ?? true),
             'haptics' => (bool) ($this->haptics ?? true),

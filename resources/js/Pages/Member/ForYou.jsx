@@ -1,5 +1,5 @@
 import AppShell from '@/Layouts/AppShell';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { tk, useTrans } from '@/lib/i18n';
 
@@ -44,7 +44,10 @@ function ChevronIcon(props) {
 
 export default function ForYou({ paths }) {
     const t = useTrans();
-    const [level, setLevel] = useState('Beginner');
+    const { auth } = usePage().props;
+    const savedLevel = auth.user?.skill_level;
+    const [selectedLevel, setSelectedLevel] = useState(null);
+    const level = selectedLevel ?? (LEVELS.includes(savedLevel) ? savedLevel : 'Beginner');
     const path = paths[level];
     const practiceAgain = path.practiceAgain;
 
@@ -57,7 +60,7 @@ export default function ForYou({ paths }) {
                     <button
                         key={item}
                         type="button"
-                        onClick={() => setLevel(item)}
+                        onClick={() => setSelectedLevel(item)}
                         className={`rounded-lg px-5 py-2 text-sm font-semibold transition ${
                             item === level ? 'bg-brand text-white shadow-sm' : 'text-neutral-500 hover:text-neutral-700'
                         }`}

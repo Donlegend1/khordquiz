@@ -85,6 +85,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/quiz/play/{quiz:slug}/mark-completed', [QuizController::class, 'toggleCompleted'])->name('quiz.mark-completed');
     Route::get('/quiz/play/{quiz:slug}/reference-audio/{group}', [QuizController::class, 'referenceAudioClip'])->name('quiz.reference-audio-clip');
     // Registered after /quiz/play/... so "play" is never swallowed as a category slug.
+    Route::get('/quiz/guides/{slug}/{quiz?}', function (string $slug, ?string $quiz = null) {
+        $guides = json_decode(file_get_contents(resource_path('js/data/illustratedGuides.json')), true);
+        $guide = collect($guides)->firstWhere('slug', $slug);
+        abort_unless($guide, 404);
+
+        return Inertia::render('Member/IllustratedGuide', ['guide' => $guide, 'quiz' => $quiz]);
+    })->where(['slug' => '[a-z0-9-]+', 'quiz' => '[a-z0-9-]+'])->name('quiz.illustrated-guide');
     Route::get('/quiz/{category}/{quiz?}', [QuizController::class, 'category'])->name('quiz.category');
 });
 

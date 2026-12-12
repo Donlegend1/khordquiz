@@ -1,5 +1,6 @@
+import { activeMistakes, mistakeAnswerLabel, mistakeId, mistakeStorageKey, readClearedMistakes } from '@/lib/sampleMistakes';
 import AppShell from '@/Layouts/AppShell';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import { scoreTone } from '@/lib/scoreColor';
 import { useTrans } from '@/lib/i18n';
@@ -68,16 +69,6 @@ function ChevronIcon(props) {
         </svg>
     );
 }
-
-// Sample pairs, same as the dedicated Mistakes page — there's no per-question
-// mistake tracking on the web yet (only each attempt's final correct/total
-// tally), so this can't be computed from real data. Drawn from actual answer
-// choices in the seeded quizzes so it at least reads true to the app.
-const confusions = [
-    { picked: 'Eb', answer: 'E', count: 4 },
-    { picked: 'F', answer: 'F#', count: 3 },
-    { picked: 'A', answer: 'G#', count: 3 },
-];
 
 function StarIcon(props) {
     return (
@@ -185,6 +176,8 @@ export default function Progress({
     recentQuizzes,
 }) {
     const t = useTrans();
+    const memberId = usePage().props.auth?.user?.id;
+    const confusions = activeMistakes(readClearedMistakes(mistakeStorageKey(memberId))).slice(0, 3);
     const goalRemaining = Math.max(0, goal.target - goal.done);
     const goalPercent = goal.target > 0 ? Math.min(100, Math.round((goal.done / goal.target) * 100)) : 0;
     const goalTone = goalPercent <= 30 ? 'bg-brand' : goalPercent <= 65 ? 'bg-amber-500' : 'bg-emerald-600';
@@ -284,7 +277,7 @@ export default function Progress({
                     )}
                 </section>
 
-                <section className="min-w-0 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4 text-neutral-900 xl:p-6">
+                <section className="min-w-0 rounded-2xl border border-neutral-200 bg-white [.dark_&]:!border-white/10 [.dark_&]:!bg-[#18181B] p-4 text-neutral-900 xl:p-6">
                     <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                         <h2 className="flex items-center gap-2 text-lg font-semibold">
                             <StarIcon className="h-4 w-4 text-amber-500" />
@@ -293,42 +286,44 @@ export default function Progress({
                         <span className="text-sm text-neutral-600">{t('Above 65% accuracy')}</span>
                     </div>
                     {strongest.length > 0 ? (
-                        <RankedQuizList items={strongest} tone={() => 'bg-emerald-50 text-emerald-700'} />
+                        <RankedQuizList items={strongest} tone={() => 'bg-emerald-50 text-emerald-700 [.dark_&]:!bg-[#103029] [.dark_&]:!text-emerald-300'} />
                     ) : (
                         <p className="mt-3 text-sm text-neutral-500">{t("Your best quizzes will show here once you've practised a few.")}</p>
                     )}
                 </section>
             </div>
 
-            <section className="mt-6 rounded-2xl border border-black/5 bg-white p-5 sm:p-6">
-                <div className="flex items-baseline justify-between">
-                    <h2 className="text-lg font-semibold">{t('Most confused')}</h2>
-                    <Link href={route('mistakes')} className="text-sm font-semibold text-brand hover:text-brand-dark">
-                        {t('See all')}
-                    </Link>
-                </div>
+            {confusions.length > 0 && (
+                <section className="mt-6 rounded-2xl border border-black/5 bg-white p-5 sm:p-6">
+                    <div className="flex items-baseline justify-between">
+                        <h2 className="text-lg font-semibold">{t('Most confused')}</h2>
+                        <Link href={route('mistakes')} className="text-sm font-semibold text-brand hover:text-brand-dark">
+                            {t('See all')}
+                        </Link>
+                    </div>
 
-                <ul className="mt-3 space-y-2.5">
-                    {confusions.map((item) => (
-                        <li key={`${item.picked}-${item.answer}`} className="rounded-2xl bg-[#FBEDEC] px-4 py-3 text-sm text-neutral-800">
-                            {t('You picked :picked when it was :answer')
-                                .split(/(:picked|:answer)/)
-                                .map((part, i) =>
-                                    part === ':picked' ? (
-                                        <span key={i} className="font-semibold text-brand">{item.picked}</span>
-                                    ) : part === ':answer' ? (
-                                        <span key={i} className="font-semibold text-emerald-700">{item.answer}</span>
-                                    ) : (
-                                        part
-                                    ),
-                                )}
-                            <span className="mt-0.5 block text-neutral-500">
-                                {item.count === 1 ? t(':count time', { count: item.count }) : t(':count times', { count: item.count })}
-                            </span>
-                        </li>
-                    ))}
-                </ul>
-            </section>
+                    <ul className="mt-3 space-y-2.5">
+                        {confusions.map((item) => (
+                            <li key={mistakeId(item)} className="rounded-2xl bg-[#FBEDEC] px-4 py-3 text-sm text-neutral-800 [.dark_&]:bg-[#202024] [.dark_&]:!text-[#E4E4E7]">
+                                {t('You picked :picked when it was :answer')
+                                    .split(/(:picked|:answer)/)
+                                    .map((part, i) =>
+                                        part === ':picked' ? (
+                                            <span key={i} className="font-semibold text-brand [.dark_&]:!text-rose-300">{mistakeAnswerLabel(item.picked)}</span>
+                                        ) : part === ':answer' ? (
+                                            <span key={i} className="font-semibold text-emerald-700 [.dark_&]:!text-emerald-300">{mistakeAnswerLabel(item.answer)}</span>
+                                        ) : (
+                                            part
+                                        ),
+                                    )}
+                                <span className="mt-0.5 block text-neutral-500 [.dark_&]:!text-[#A1A1AA]">
+                                    {item.count === 1 ? t(':count time', { count: item.count }) : t(':count times', { count: item.count })}
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )}
 
             <section className="mt-6 rounded-2xl border border-black/5 bg-white p-5 sm:p-6">
                 <div className="flex items-baseline justify-between">

@@ -1,3 +1,4 @@
+import { activeMistakes, mistakeStorageKey, readClearedMistakes } from '@/lib/sampleMistakes';
 import AppShell from '@/Layouts/AppShell';
 import { Head, Link, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
@@ -244,12 +245,9 @@ function Achievements({ achievements }) {
     );
 }
 
-// Badge counts match the exact row totals on each page: 5 confused pairs on
-// Mistakes, real bookmark count on Saved, 4 challenges (1 your turn + 1
-// pending + 2 completed) on Challenges.
-const quickAccess = (savedCount) => [
+const quickAccess = (savedCount, mistakeCount) => [
     { label: tk('For You'), icon: LightbulbIcon, route: 'for-you' },
-    { label: tk('Mistakes'), icon: RefreshIcon, route: 'mistakes', count: 5 },
+    { label: tk('Mistakes'), icon: RefreshIcon, route: 'mistakes', count: mistakeCount },
     { label: tk('Saved'), icon: BookmarkIcon, route: 'saved', count: savedCount },
     { label: tk('Challenges'), icon: BoltIcon, route: 'challenges', count: 4 },
 ];
@@ -404,6 +402,7 @@ function NotificationsBell() {
 export default function Dashboard({ streak, stats, resume, continuePracticing, recentQuizzes, achievements, savedCount, goal }) {
     const t = useTrans();
     const { auth } = usePage().props;
+    const mistakeCount = activeMistakes(readClearedMistakes(mistakeStorageKey(auth?.user?.id))).length;
     const firstName = auth.user.name.split(' ')[0];
 
     return (
@@ -556,7 +555,7 @@ export default function Dashboard({ streak, stats, resume, continuePracticing, r
                 <h2 className="text-lg font-semibold">{t('Quick Access')}</h2>
 
                 <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                    {quickAccess(savedCount).map((item) => (
+                    {quickAccess(savedCount, mistakeCount).map((item) => (
                         <Link
                             key={item.label}
                             href={route(item.route)}

@@ -642,7 +642,7 @@ class QuizController extends Controller
                 'total' => $quiz->question_count,
                 'percent' => (int) round(($attempt->correct_answers / max(1, $quiz->question_count)) * 100),
             ],
-            'review_keyboard_audio' => $quiz->title === 'Find the Pitch' ? $this->pitchKeyboardAudioMap($attempt->sound) : [],
+            'review_keyboard_audio' => $this->reviewKeyboardAudio($request, $quiz, $attempt->sound),
             'review' => $this->reviewRecords($attempt),
             'initial_review' => $request->boolean('review'),
         ]);
@@ -710,6 +710,22 @@ class QuizController extends Controller
         return $session;
     }
 
+    private function archivedReviewAudioUrl(?string $url): ?string
+    {
+        // Older snapshots stored the host and port used when the quiz was played.
+        if ($url === null || ! preg_match('#^https?://[^/]+(/storage/.*)$#i', $url, $matches)) {
+            return $url;
+        }
+
+        $relativeUrl = $matches[1];
+        $path = parse_url($relativeUrl, PHP_URL_PATH);
+        if (! is_string($path) || ! Storage::disk('public')->exists(rawurldecode(substr($path, strlen('/storage/'))))) {
+            return $url;
+        }
+
+        return $relativeUrl;
+    }
+
     public function historyReview(Request $request, QuizSession $quizSession): Response
     {
         abort_unless($quizSession->user_id === $request->user()->id, 404);
@@ -724,14 +740,27 @@ class QuizController extends Controller
             }
         }
 
+        $records = array_map(function (array $record): array {
+            $record['audio_url'] = $this->archivedReviewAudioUrl($record['audio_url'] ?? null);
+            if (! empty($record['notes'])) {
+                $record['notes'] = array_map(function (array $note): array {
+                    $note['url'] = $this->archivedReviewAudioUrl($note['url']);
+
+                    return $note;
+                }, $record['notes']);
+            }
+
+            return $record;
+        }, $records ?? []);
+
         return Inertia::render('Member/QuizResults', [
             'quiz' => ['slug' => $quiz->slug, 'title' => $quiz->title, 'category' => $quiz->category,
                 'categorySlug' => Str::slug($quiz->category), 'question_count' => $quizSession->total],
             'result' => ['sound' => $quizSession->sound, 'correct' => $quizSession->correct, 'total' => $quizSession->total,
                 'percent' => (int) round($quizSession->correct / max(1, $quizSession->total) * 100)],
-            'review' => $records ?? [], 'initial_review' => true,
+            'review' => $records, 'initial_review' => true,
             'history_session_id' => $quizSession->id,
-            'review_keyboard_audio' => $quiz->title === 'Find the Pitch' ? $this->pitchKeyboardAudioMap($quizSession->sound) : [],
+            'review_keyboard_audio' => $this->reviewKeyboardAudio($request, $quiz, $quizSession->sound),
             'history_notice' => empty($records) ? __('This older result was saved without individual answers. You can practise the quiz again to get a new answer review.') : null,
         ]);
     }
@@ -1186,6 +1215,15 @@ class QuizController extends Controller
         }
 
         return $map;
+    }
+
+    private function reviewKeyboardAudio(Request $request, Quiz $quiz, ?string $attemptSound): array
+    {
+        return match ($quiz->title) {
+            'Find the Note', 'Find the Key #1', 'Find the Key #2' => $this->defaultInstrumentKeyboardAudio($request),
+            'Find the Pitch' => $this->pitchKeyboardAudioMap($attemptSound),
+            default => [],
+        };
     }
 
     // Key-finding recordings use recording types rather than instruments.

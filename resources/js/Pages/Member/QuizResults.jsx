@@ -106,8 +106,8 @@ function AnswerReview({ quiz, records, keyboardAudio, sessionId, onClose }) {
                     resetToken={record.position}
                 />
                 <div className="mt-7 flex gap-3 border-t border-neutral-100 pt-5">
-                    <button type="button" disabled={index === 0} onClick={() => setIndex((value) => value - 1)} className="min-h-11 flex-1 rounded-xl border border-neutral-300 bg-white px-4 text-sm font-bold text-neutral-700 hover:bg-neutral-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand disabled:cursor-default disabled:opacity-35">{t('Previous')}</button>
-                    <button type="button" onClick={() => index === records.length - 1 ? onClose() : setIndex((value) => value + 1)} className="min-h-11 flex-1 rounded-xl bg-neutral-900 px-4 text-sm font-bold text-white hover:bg-neutral-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900">{index === records.length - 1 ? t('Back to results') : t('Next')}</button>
+                    <button type="button" disabled={index === 0} onClick={() => setIndex((value) => value - 1)} className="min-h-11 flex-1 rounded-xl border border-neutral-300 bg-white px-4 text-sm font-bold text-neutral-700 hover:bg-neutral-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand disabled:cursor-default disabled:opacity-35 [.dark_&]:!border-white/20 [.dark_&]:!bg-[#252529] [.dark_&]:!text-white [.dark_&]:hover:!bg-[#333338]">{t('Previous')}</button>
+                    <button type="button" onClick={() => index === records.length - 1 ? onClose() : setIndex((value) => value + 1)} className="min-h-11 flex-1 rounded-xl bg-neutral-900 px-4 text-sm font-bold text-white hover:bg-neutral-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 [.dark_&]:!bg-brand [.dark_&]:hover:!bg-brand-dark [.dark_&]:focus-visible:outline-brand">{index === records.length - 1 ? t('Back to results') : t('Next')}</button>
                 </div>
                 <ReportQuestion key={`report-${record.position}`} quizSlug={quiz.slug} questionId={record.question_id} sessionId={sessionId} />
             </div>
@@ -173,7 +173,7 @@ function ScoreRing({ correct, total, percent }) {
 function Stat({ color, label, value }) {
     return (
         <div className="flex flex-1 flex-col items-center gap-0.5 rounded-2xl bg-neutral-50 py-3">
-            <span className="text-xl font-extrabold tabular-nums" style={{ color }}>{value}</span>
+            <span className={`text-xl font-extrabold tabular-nums ${color ? '' : 'text-neutral-900 [.dark_&]:!text-white'}`} style={{ color }}>{value}</span>
             <span className="text-xs font-semibold text-neutral-500">{label}</span>
         </div>
     );
@@ -204,7 +204,7 @@ export default function QuizResults({ quiz, result, review, review_keyboard_audi
                 <div className="mt-4 flex gap-2.5">
                     <Stat color="#1E8E3E" label={t('Correct')} value={result.correct} />
                     <Stat color="#E00000" label={t('Wrong')} value={result.total - result.correct} />
-                    <Stat color="#171717" label={t('Questions')} value={result.total} />
+                    <Stat label={t('Questions')} value={result.total} />
                 </div>
 
                 <div className="mt-4 rounded-2xl border border-black/5 bg-white p-4">

@@ -33,7 +33,7 @@ export default function EditProfile() {
     const { auth } = usePage().props;
     const user = auth.user;
     const { first, last } = splitName(user.name);
-    const { data, setData, patch, processing, errors, recentlySuccessful } = useForm({
+    const { data, setData, patch, processing, errors } = useForm({
         avatar: user.avatar ?? null,
         first_name: first,
         last_name: last,
@@ -44,7 +44,7 @@ export default function EditProfile() {
 
     const submit = (e) => {
         e.preventDefault();
-        patch(route('profile.update'), { preserveScroll: true });
+        patch(route('profile.update'));
     };
 
     return (
@@ -137,15 +137,10 @@ export default function EditProfile() {
                     >
                         {processing ? t('Saving…') : t('Save Changes')}
                     </button>
-                    <Link href={route('account')} className="rounded-xl px-5 py-3.5 text-sm font-semibold text-neutral-600 hover:bg-neutral-50">
+                    <Link href={route('account')} className="rounded-xl border border-neutral-200 bg-neutral-100 px-5 py-3.5 text-sm font-semibold text-neutral-900 transition-colors hover:bg-neutral-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand [.dark_&]:!border-white/15 [.dark_&]:!bg-[#27272A] [.dark_&]:!text-white [.dark_&]:hover:!bg-[#35353A]">
                         {t('Cancel')}
                     </Link>
                 </div>
-                {recentlySuccessful && (
-                    <p className="text-center text-sm font-semibold text-emerald-700" role="status">
-                        {t('Profile saved.')}
-                    </p>
-                )}
             </form>
         </AppShell>
     );

@@ -6,7 +6,7 @@ function ExampleKeyboard({ withOctave }) {
     const whiteKeys = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
     const blackKeys = [{ after: 0, sharp: 'C♯', flat: 'D♭' }, { after: 1, sharp: 'D♯', flat: 'E♭' }, { after: 3, sharp: 'F♯', flat: 'G♭' }, { after: 4, sharp: 'G♯', flat: 'A♭' }, { after: 5, sharp: 'A♯', flat: 'B♭' }];
     return (
-        <div role="img" aria-label={withOctave ? t('Example keyboard with G4 selected') : t('Example keyboard with F sharp or G flat selected')} className="relative mt-4 flex h-28 overflow-hidden rounded-xl border border-black/10 bg-white">
+        <div role="img" aria-label={withOctave ? t('Example keyboard with G4 selected') : t('Example keyboard with F sharp or G flat selected')} className="piano-keys relative mt-4 flex h-28 overflow-hidden rounded-xl border border-black/10 bg-white">
             {whiteKeys.map((note, index) => (
                 <span aria-hidden="true" key={note} className={`flex min-w-0 flex-1 items-end justify-center pb-3 text-[10px] font-bold ${index < 6 ? 'border-r border-neutral-200' : ''} ${withOctave && note === 'G' ? 'bg-emerald-600 text-white' : 'text-neutral-400'}`}>{note}{withOctave ? '4' : ''}</span>
             ))}

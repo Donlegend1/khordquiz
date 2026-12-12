@@ -151,7 +151,7 @@ function gradedClasses({ answered, choice, correctAnswer, value }) {
 // referenceNote matches the app's VirtualKeyboard reference-note highlight (Find
 // the Key #2 only) — one key stays visually marked throughout, independent of
 // selection/answered state, so the member always has that anchor pitch in view.
-function NoteKeyboardChoices({ answered, correctAnswer, value, onChange, keyboardAudio, referenceNote }) {
+function NoteKeyboardChoices({ answered, correctAnswer, value, onChange, keyboardAudio, referenceNote, playAfterAnswer }) {
     const t = useTrans();
     const keyClass = (note, activeClass) => {
         const state = gradedClasses({ answered, choice: note, correctAnswer, value });
@@ -161,12 +161,8 @@ function NoteKeyboardChoices({ answered, correctAnswer, value, onChange, keyboar
         return activeClass.default;
     };
 
-    // Tapping a key plays that note in whichever sound the quiz is using, matching
-    // the real instrument the question audio played in — not a fixed generic tone.
-    // Only populated for quizzes whose choices are the note names themselves (see
-    // QuizController::keyboardAudioMap); silently does nothing elsewhere.
     const press = (note) => {
-        onChange(note);
+        if (!answered) onChange(note);
         const url = keyboardAudio?.[note];
         if (url) new Audio(url).play().catch(() => {});
     };
@@ -190,7 +186,7 @@ function NoteKeyboardChoices({ answered, correctAnswer, value, onChange, keyboar
                     <button
                         key={note}
                         type="button"
-                        disabled={answered}
+                        disabled={answered && !(playAfterAnswer && keyboardAudio?.[note])}
                         onClick={() => press(note)}
                         className={`flex flex-1 items-end justify-center pb-2.5 text-sm font-bold transition-colors duration-100 disabled:pointer-events-none ${keyClass(note, {
                             active: 'bg-emerald-600 text-white',
@@ -206,7 +202,7 @@ function NoteKeyboardChoices({ answered, correctAnswer, value, onChange, keyboar
                     <button
                         key={note}
                         type="button"
-                        disabled={answered}
+                        disabled={answered && !(playAfterAnswer && keyboardAudio?.[note])}
                         onClick={() => press(note)}
                         style={{ left: blackKeyLeft(afterIndex, NOTE_WHITE_KEYS.length), width: blackKeyWidth(NOTE_WHITE_KEYS.length) }}
                         className={`absolute top-0 flex h-[62%] flex-col items-center justify-end gap-0.5 rounded-b-md pb-2 text-[10px] font-bold leading-tight transition-colors duration-100 disabled:pointer-events-none ${keyClass(note, {
@@ -1141,6 +1137,7 @@ export default function AnswerBuilder({ answered, answerLength, choices, chosen,
                 onChange={setFlatChoice}
                 keyboardAudio={keyboardAudio}
                 referenceNote={referenceNote}
+                playAfterAnswer={review}
             />
         );
     }
