@@ -2080,5 +2080,7 @@
     "Suggestion submitted.": "建议已提交。",
     "Coming soon to the :appStore and :googlePlay.": "即将登陆 :appStore 和 :googlePlay。",
     "The KhordQuiz apps for iPhone and Android are on their way. Until then, train your ear right here on the web.": "适用于 iPhone 和 Android 的 KhordQuiz 应用即将推出。在此之前，就在网页上训练你的听力吧。",
-    "Site settings": "网站设置"
+    "Site settings": "网站设置",
+    "A friend": "一位好友",
+    ":count friends played": ":count 位好友已参与"
 }

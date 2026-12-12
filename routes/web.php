@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\SiteSettingsController as AdminSiteSettingsContro
 use App\Http\Controllers\Admin\SupportController as AdminSupportController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\BillingController;
+use App\Http\Controllers\ChallengeController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LeaderboardController;
@@ -95,9 +96,9 @@ Route::middleware(['auth', 'verified', 'profile-setup'])->group(function () {
 // Previews built with sample data — the real features aren't built yet.
 Route::middleware(['auth', 'verified', 'profile-setup'])->group(function () {
     Route::get('/for-you', [ProgressController::class, 'forYou'])->name('for-you');
-    Route::get('/mistakes', fn () => Inertia::render('Member/Mistakes'))->name('mistakes');
+    Route::get('/mistakes', [ProgressController::class, 'mistakes'])->name('mistakes');
     Route::get('/saved', [QuizController::class, 'saved'])->name('saved');
-    Route::get('/challenges', fn () => Inertia::render('Member/Challenges'))->name('challenges');
+    Route::get('/challenges', ChallengeController::class)->name('challenges');
     Route::get('/leaderboard', LeaderboardController::class)->name('leaderboard');
     Route::get('/account', [SubscriptionPageController::class, 'account'])->name('account');
     Route::get('/subscription', [SubscriptionPageController::class, 'show'])->name('subscription');

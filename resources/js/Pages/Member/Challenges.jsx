@@ -2,16 +2,9 @@ import AppShell from '@/Layouts/AppShell';
 import { Head } from '@inertiajs/react';
 import { tk, useTrans } from '@/lib/i18n';
 
-// Sample rows — there's no challenges table on the web yet, so this can't be
-// computed from real data. Quiz titles are drawn from the real seeded quizzes
-// so it at least reads true to the app.
-// meta/result are translation keys rendered with their params; quiz titles stay as-is.
-const yourTurn = [{ name: 'Jordan M.', meta: tk(':quiz · :count questions'), metaParams: { quiz: 'Find the Note', count: 4 } }];
-const pending = [{ name: 'Chioma A.', meta: tk(':quiz · :count questions'), metaParams: { quiz: 'Diatonic Intervals', count: 4 } }];
-const completed = [
-    { name: 'David E.', meta: tk(':quiz · :count questions'), metaParams: { quiz: 'Cadences', count: 4 }, won: true, result: tk('You won :score'), resultParams: { score: '3–2' } },
-    { name: 'Tunde B.', meta: tk(':quiz · :count questions'), metaParams: { quiz: 'Basic Triads · Level 1', count: 4 }, won: false, result: tk('You lost :score'), resultParams: { score: '1–3' } },
-];
+// Real challenges from the challenges table (ChallengeController), the same
+// ones the mobile app lists. Quiz names come from the shared quiz catalog.
+const META = tk(':quiz · :count questions');
 
 function initials(name) {
     return name
@@ -30,8 +23,9 @@ function BoltIcon(props) {
     );
 }
 
-function ChallengeRow({ name, meta, metaParams, badge }) {
+function ChallengeRow({ opponent, quiz, total, badge }) {
     const t = useTrans();
+    const name = opponent || t('A friend');
     return (
         <li className="flex items-center gap-3 rounded-2xl border border-black/5 bg-white px-5 py-4">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand/10 text-xs font-semibold text-brand">
@@ -39,7 +33,7 @@ function ChallengeRow({ name, meta, metaParams, badge }) {
             </span>
             <div className="min-w-0 flex-1">
                 <p className="font-medium text-neutral-900">{name}</p>
-                <p className="mt-0.5 text-sm text-neutral-500">{t(meta, metaParams)}</p>
+                <p className="mt-0.5 text-sm text-neutral-500">{t(META, { quiz, count: total })}</p>
             </div>
             {badge}
         </li>
@@ -54,14 +48,14 @@ function ChallengeGroup({ title, items, badge }) {
             <h2 className="text-lg font-semibold">{title}</h2>
             <ul className="mt-3 space-y-3">
                 {items.map((item) => (
-                    <ChallengeRow key={item.name} {...item} badge={badge(item)} />
+                    <ChallengeRow key={item.id} {...item} badge={badge(item)} />
                 ))}
             </ul>
         </section>
     );
 }
 
-export default function Challenges() {
+export default function Challenges({ yourTurn = [], pending = [], completed = [] }) {
     const t = useTrans();
     const hasAny = yourTurn.length > 0 || pending.length > 0 || completed.length > 0;
 
@@ -103,8 +97,12 @@ export default function Challenges() {
                         title={t('Completed')}
                         items={completed}
                         badge={(item) => (
-                            <span className={`shrink-0 text-sm font-medium ${item.won ? 'text-emerald-600' : 'text-neutral-500'}`}>
-                                {t(item.result, item.resultParams)}
+                            <span className={`shrink-0 text-sm font-medium ${item.status === 'won' ? 'text-emerald-600' : 'text-neutral-500'}`}>
+                                {item.status === 'played'
+                                    ? t(':count friends played', { count: item.players })
+                                    : item.status === 'draw'
+                                      ? t("It's a draw!")
+                                      : t(item.status === 'won' ? 'You won :score' : 'You lost :score', { score: `${item.you}–${item.them}` })}
                             </span>
                         )}
                     />

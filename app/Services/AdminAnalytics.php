@@ -253,7 +253,7 @@ class AdminAnalytics
         return $this->members()
             ->leftJoin('user_preferences', 'user_preferences.user_id', '=', 'users.id')
             ->selectRaw(self::LANGUAGE_SQL.' as label, count(*) as value')
-            ->groupByRaw(self::LANGUAGE_SQL)->orderByDesc('value')->limit(6)
+            ->groupBy('label')->orderByDesc('value')->limit(6)
             ->get()
             ->map(fn (object $row): array => ['label' => $row->label, 'value' => (int) $row->value])
             ->all();

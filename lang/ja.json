@@ -2080,5 +2080,7 @@
     "Suggestion submitted.": "提案を送信しました。",
     "Coming soon to the :appStore and :googlePlay.": ":appStore と :googlePlay で近日公開。",
     "The KhordQuiz apps for iPhone and Android are on their way. Until then, train your ear right here on the web.": "iPhone・Android 向けの KhordQuiz アプリは準備中です。それまではこのウェブ版で耳を鍛えましょう。",
-    "Site settings": "サイト設定"
+    "Site settings": "サイト設定",
+    "A friend": "友だち",
+    ":count friends played": ":count人の友だちがプレイしました"
 }

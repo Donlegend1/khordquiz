@@ -29,6 +29,38 @@ class Challenge extends Model
     }
 
     /**
+     * Where the challenge stands for its owner: "your-turn" (sent to them,
+     * not played yet), "waiting" (no opposing score yet), "won", "lost",
+     * "draw", or "played" (a sent challenge several friends have played).
+     * Expects the results relation to be loaded.
+     *
+     * @return array{status: string, you: ?int, them: ?int, opponent: ?string}
+     */
+    public function outcome(): array
+    {
+        $opponentResult = $this->mine ? $this->results->first() : null;
+        $youScore = $this->mine ? $this->from_score : ($this->results->first()->score ?? null);
+        $theirScore = $this->mine ? $opponentResult?->score : $this->from_score;
+
+        $status = 'waiting';
+        if (! $this->mine && $this->results->isEmpty()) {
+            $status = 'your-turn';
+        } elseif ($youScore !== null && $theirScore !== null) {
+            $status = $youScore > $theirScore ? 'won' : ($youScore < $theirScore ? 'lost' : 'draw');
+        }
+        if ($this->mine && $this->results->count() > 1) {
+            $status = 'played';
+        }
+
+        return [
+            'status' => $status,
+            'you' => $youScore,
+            'them' => $theirScore,
+            'opponent' => $this->mine ? $opponentResult?->name : $this->from_name,
+        ];
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function toApi(): array

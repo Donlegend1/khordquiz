@@ -3,18 +3,6 @@ import { Head } from '@inertiajs/react';
 import { useState } from 'react';
 import { useTrans } from '@/lib/i18n';
 
-// Sample pairs — there's no per-question mistake tracking on the web yet
-// (only each attempt's final correct/total tally), so this can't be computed
-// from real data. Drawn from actual answer choices in the seeded quizzes
-// (Find the Note, Diatonic Intervals) so it at least reads true to the app.
-const confusions = [
-    { picked: 'Eb', answer: 'E', count: 4 },
-    { picked: 'F', answer: 'F#', count: 3 },
-    { picked: 'A', answer: 'G#', count: 3 },
-    { picked: 'Bb', answer: 'B', count: 2 },
-    { picked: 'C', answer: 'C#', count: 1 },
-];
-
 function RefreshIcon(props) {
     return (
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...props}>
@@ -122,7 +110,8 @@ function MistakeListenModal({ item, onClose }) {
     );
 }
 
-export default function Mistakes() {
+// Real pairs from the member's own wrong answers (QuizHistory::confusedPairs).
+export default function Mistakes({ confusions = [] }) {
     const t = useTrans();
     const total = confusions.reduce((sum, item) => sum + item.count, 0);
     const [openItem, setOpenItem] = useState(null);

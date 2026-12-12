@@ -69,16 +69,6 @@ function ChevronIcon(props) {
     );
 }
 
-// Sample pairs, same as the dedicated Mistakes page — there's no per-question
-// mistake tracking on the web yet (only each attempt's final correct/total
-// tally), so this can't be computed from real data. Drawn from actual answer
-// choices in the seeded quizzes so it at least reads true to the app.
-const confusions = [
-    { picked: 'Eb', answer: 'E', count: 4 },
-    { picked: 'F', answer: 'F#', count: 3 },
-    { picked: 'A', answer: 'G#', count: 3 },
-];
-
 function StarIcon(props) {
     return (
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...props}>
@@ -182,6 +172,7 @@ export default function Progress({
     needsWork,
     strongest,
     week,
+    confusions = [],
     recentQuizzes,
 }) {
     const t = useTrans();
@@ -307,6 +298,10 @@ export default function Progress({
                         {t('See all')}
                     </Link>
                 </div>
+
+                {confusions.length === 0 && (
+                    <p className="mt-3 text-sm text-neutral-500">{t('Finish a few quizzes and the pairs you keep mixing up will show up here.')}</p>
+                )}
 
                 <ul className="mt-3 space-y-2.5">
                     {confusions.map((item) => (

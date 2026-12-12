@@ -2080,5 +2080,7 @@
     "Suggestion submitted.": "제안이 제출되었습니다.",
     "Coming soon to the :appStore and :googlePlay.": ":appStore 및 :googlePlay 출시 예정.",
     "The KhordQuiz apps for iPhone and Android are on their way. Until then, train your ear right here on the web.": "iPhone 및 Android용 KhordQuiz 앱이 곧 출시됩니다. 그때까지는 여기 웹에서 청음을 훈련하세요.",
-    "Site settings": "사이트 설정"
+    "Site settings": "사이트 설정",
+    "A friend": "친구",
+    ":count friends played": ":count명의 친구가 플레이했어요"
 }

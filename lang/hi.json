@@ -2080,5 +2080,7 @@
     "Suggestion submitted.": "सुझाव भेज दिया गया।",
     "Coming soon to the :appStore and :googlePlay.": ":appStore और :googlePlay पर जल्द आ रहा है।",
     "The KhordQuiz apps for iPhone and Android are on their way. Until then, train your ear right here on the web.": "iPhone और Android के लिए KhordQuiz ऐप्स जल्द आ रहे हैं। तब तक यहीं वेब पर अपने कानों को प्रशिक्षित करें।",
-    "Site settings": "साइट सेटिंग्स"
+    "Site settings": "साइट सेटिंग्स",
+    "A friend": "एक दोस्त",
+    ":count friends played": ":count दोस्तों ने खेला"
 }
