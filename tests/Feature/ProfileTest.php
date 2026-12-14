@@ -22,9 +22,7 @@ class ProfileTest extends TestCase
                 'avatar' => $avatar,
                 'name' => 'Changed name',
                 'user_id' => $other->id,
-            ])->assertSessionHasNoErrors()
-                ->assertRedirect(route('account'))
-                ->assertSessionHas('success', 'Profile saved.');
+            ])->assertSessionHasNoErrors()->assertRedirect(route('account'));
 
             $this->assertSame($avatar, $user->fresh()->avatar);
             $this->assertSame('Test Member', $user->fresh()->name);
@@ -74,7 +72,8 @@ class ProfileTest extends TestCase
 
         $response
             ->assertSessionHasNoErrors()
-            ->assertRedirect(route('account'));
+            ->assertRedirect(route('account'))
+            ->assertSessionHas('success', 'Profile saved.');
 
         $user->refresh();
 

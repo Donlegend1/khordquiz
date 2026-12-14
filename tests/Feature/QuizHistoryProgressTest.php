@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Quiz;
+use App\Models\QuizAnswer;
 use App\Models\QuizAttempt;
 use App\Models\QuizSession;
 use App\Models\User;
@@ -49,6 +50,20 @@ class QuizHistoryProgressTest extends TestCase
         $this->assertSame(60, $props['overall']['accuracy']);
         $this->assertCount(1, $props['strongest']);
         $this->assertCount(0, $props['needsWork']);
+    }
+
+    public function test_mistakes_and_progress_show_the_members_own_most_confused_pairs(): void
+    {
+        $user = User::factory()->create();
+        $answers = [['Eb', 'E', false], ['Eb', 'E', false], ['F', 'F#', false], ['E', 'E', true]];
+        foreach ($answers as [$picked, $answer, $correct]) {
+            QuizAnswer::create(['user_id' => $user->id, 'slug' => 'notes', 'answer' => $answer, 'picked' => $picked, 'correct' => $correct, 'kind' => 'single', 'answered_at' => now()]);
+        }
+        QuizAnswer::create(['user_id' => User::factory()->create()->id, 'slug' => 'notes', 'answer' => 'C#', 'picked' => 'C', 'correct' => false, 'kind' => 'single', 'answered_at' => now()]);
+
+        $expected = [['picked' => 'Eb', 'answer' => 'E', 'count' => 2], ['picked' => 'F', 'answer' => 'F#', 'count' => 1]];
+        $this->assertSame($expected, $this->actingAs($user)->get(route('mistakes'))->assertOk()->viewData('page')['props']['confusions']);
+        $this->assertSame($expected, $this->get(route('progress'))->assertOk()->viewData('page')['props']['confusions']);
     }
 
     public function test_reset_clears_archived_completion_for_only_the_current_user(): void

@@ -21,7 +21,7 @@ class ProfileSetupTest extends TestCase
 
     public function test_member_can_complete_profile_setup(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->withoutProfileSetup()->create();
 
         $response = $this->actingAs($user)->post('/profile-setup', [
             'avatar' => 'piano',
@@ -52,5 +52,38 @@ class ProfileSetupTest extends TestCase
         ]);
 
         $response->assertSessionHasErrors(['avatar', 'skill_level', 'language', 'default_instrument']);
+    }
+
+    public function test_member_who_has_not_set_up_their_profile_is_sent_there_after_signing_in(): void
+    {
+        $user = User::factory()->withoutProfileSetup()->create();
+
+        $this->post('/login', ['email' => $user->email, 'password' => 'password'])
+            ->assertRedirect(route('dashboard', absolute: false));
+
+        $this->get(route('dashboard'))->assertRedirect(route('profile-setup.edit'));
+        $this->get(route('quiz.categories'))->assertRedirect(route('profile-setup.edit'));
+        $this->get(route('profile-setup.edit'))->assertOk();
+    }
+
+    public function test_member_reaches_the_dashboard_once_their_profile_is_set_up(): void
+    {
+        $user = User::factory()->withoutProfileSetup()->create();
+
+        $this->actingAs($user)->post('/profile-setup', [
+            'avatar' => 'piano',
+            'skill_level' => 'Beginner',
+            'language' => 'English',
+            'default_instrument' => 'Piano',
+        ]);
+
+        $this->actingAs($user->fresh())->get(route('dashboard'))->assertOk();
+    }
+
+    public function test_admins_skip_profile_setup(): void
+    {
+        $admin = User::factory()->admin()->withoutProfileSetup()->create();
+
+        $this->actingAs($admin)->get(route('dashboard'))->assertOk();
     }
 }

@@ -4,8 +4,13 @@ import { useTrans } from '@/lib/i18n';
 const APP_STORE_URL = '#';
 const PLAY_STORE_URL = '#';
 
-export default function StoreBadges() {
+/**
+ * `available` comes from Admin → Site settings. Until the apps are live it shows
+ * a "coming soon" version with no download links.
+ */
+export default function StoreBadges({ available = false }) {
     const t = useTrans();
+    const headline = available ? t('Available on the :appStore and :googlePlay.') : t('Coming soon to the :appStore and :googlePlay.');
 
     return (
         <section id="download" className="scroll-mt-[88px] bg-white">
@@ -28,7 +33,7 @@ export default function StoreBadges() {
                         </span>
                         <h2 className="mt-5 text-3xl font-bold leading-tight tracking-tight text-white sm:text-4xl">
                             {/* The store names are styled, so they're slotted into the translated sentence. */}
-                            {t('Available on the :appStore and :googlePlay.')
+                            {headline
                                 .split(/(:appStore|:googlePlay)/)
                                 .map((part, index) =>
                                     part === ':appStore' || part === ':googlePlay' ? (
@@ -41,13 +46,24 @@ export default function StoreBadges() {
                                 )}
                         </h2>
                         <p className="mx-auto mt-4 max-w-[460px] text-base leading-relaxed text-white/80 lg:mx-0">
-                            {t('Download KhordQuiz, start your 7-day free trial, and train your ear wherever you go.')}
+                            {available
+                                ? t('Download KhordQuiz, start your 7-day free trial, and train your ear wherever you go.')
+                                : t('The KhordQuiz apps for iPhone and Android are on their way. Until then, train your ear right here on the web.')}
                         </p>
                     </div>
 
                     <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row lg:mt-0 lg:shrink-0 lg:flex-col">
-                        <StoreButton href={APP_STORE_URL} eyebrow={t('Download on the')} store="App Store" icon={<AppleIcon />} />
-                        <StoreButton href={PLAY_STORE_URL} eyebrow={t('Get it on')} store="Google Play" icon={<PlayIcon />} />
+                        {available ? (
+                            <>
+                                <StoreButton href={APP_STORE_URL} eyebrow={t('Download on the')} store="App Store" icon={<AppleIcon />} />
+                                <StoreButton href={PLAY_STORE_URL} eyebrow={t('Get it on')} store="Google Play" icon={<PlayIcon />} />
+                            </>
+                        ) : (
+                            <>
+                                <StoreButton eyebrow={t('Coming soon')} store="App Store" icon={<AppleIcon />} />
+                                <StoreButton eyebrow={t('Coming soon')} store="Google Play" icon={<PlayIcon />} />
+                            </>
+                        )}
                     </div>
                 </div>
             </div>
@@ -55,12 +71,10 @@ export default function StoreBadges() {
     );
 }
 
+/** Without an `href` it renders as a dimmed, non-clickable "coming soon" badge. */
 function StoreButton({ href, eyebrow, store, icon }) {
-    return (
-        <a
-            href={href}
-            className="flex w-[200px] items-center gap-3 rounded-xl border border-white/20 bg-black px-4 py-2.5 text-left text-white transition hover:bg-neutral-900"
-        >
+    const content = (
+        <>
             {icon}
             <span>
                 <span className="block text-[11px] uppercase leading-tight tracking-wide text-white/80">
@@ -68,6 +82,23 @@ function StoreButton({ href, eyebrow, store, icon }) {
                 </span>
                 <span className="block text-xl font-semibold leading-tight">{store}</span>
             </span>
+        </>
+    );
+
+    if (!href) {
+        return (
+            <div className="flex w-[200px] cursor-default items-center gap-3 rounded-xl border border-white/20 bg-black/60 px-4 py-2.5 text-left text-white opacity-80">
+                {content}
+            </div>
+        );
+    }
+
+    return (
+        <a
+            href={href}
+            className="flex w-[200px] items-center gap-3 rounded-xl border border-white/20 bg-black px-4 py-2.5 text-left text-white transition hover:bg-neutral-900"
+        >
+            {content}
         </a>
     );
 }
