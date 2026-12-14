@@ -20,6 +20,9 @@ class SettingsPreferencesTest extends TestCase
     {
         $member = User::factory()->create();
 
+        $this->actingAs($member)->get(route('settings'))->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('preferences.appearance', 'Light'));
+
         $this->actingAs($member)->from(route('settings'))
             ->patch(route('settings.preferences'), [
                 'appearance' => 'Dark',

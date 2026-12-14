@@ -90,6 +90,13 @@ Route::middleware(['auth', 'verified', 'profile-setup'])->group(function () {
     // Registered before /quiz/{category}/{quiz?} so "guide" is never read as a quiz slug.
     Route::get('/quiz/{category}/guide', [QuizController::class, 'guide'])->name('quiz.guide');
     // Registered after /quiz/play/... so "play" is never swallowed as a category slug.
+    Route::get('/quiz/guides/{slug}/{quiz?}', function (string $slug, ?string $quiz = null) {
+        $guides = json_decode(file_get_contents(resource_path('js/data/illustratedGuides.json')), true);
+        $guide = collect($guides)->firstWhere('slug', $slug);
+        abort_unless($guide, 404);
+
+        return Inertia::render('Member/IllustratedGuide', ['guide' => $guide, 'quiz' => $quiz]);
+    })->where(['slug' => '[a-z0-9-]+', 'quiz' => '[a-z0-9-]+'])->name('quiz.illustrated-guide');
     Route::get('/quiz/{category}/{quiz?}', [QuizController::class, 'category'])->name('quiz.category');
 });
 

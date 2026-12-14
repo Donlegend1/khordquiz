@@ -192,7 +192,7 @@ export default function AppShell({ title, eyebrow, intro, action, children, head
             </aside>
 
             <div className="lg:pl-72">
-                <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-black/5 bg-[#F6F1EC]/90 px-4 backdrop-blur sm:px-8 lg:hidden">
+                <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-black/5 bg-[#F6F1EC]/90 px-4 backdrop-blur sm:px-8 lg:hidden [.dark_&]:!border-white/10 [.dark_&]:bg-[#18181B]/95">
                     <Link href={route('dashboard')} aria-label={t('Dashboard')} className="flex items-baseline text-lg leading-none tracking-tight">
                         <span className="brand-wordmark font-bold text-black">Khord</span>
                         <span className="brand-wordmark-accent font-serif font-semibold text-brand">Quiz</span>
@@ -375,7 +375,7 @@ function NavRow({ item, mounted, onNavigate }) {
                 mounted ? 'translate-x-0 opacity-100' : '-translate-x-1.5 opacity-0'
             } ${
                 item.current
-                    ? 'border-brand/15 bg-brand/[0.06] text-brand shadow-[0_1px_3px_rgba(17,24,39,0.06)]'
+                    ? 'border-brand/15 bg-brand/[0.06] text-brand [.dark_&]:text-white shadow-[0_1px_3px_rgba(17,24,39,0.06)]'
                     : 'border-transparent text-neutral-600 hover:border-black/5 hover:bg-neutral-50 hover:text-neutral-900'
             }`}
         >

@@ -269,7 +269,7 @@ class QuizCatalog
             '11th Degree Chords' => $fullBrassPercussionInstruments,
             'Secondary 11th Chords' => $fullBrassPercussionInstruments,
             '13th Degree Chords' => $fullBrassPercussionInstruments,
-            'Chord Tone Recognition' => $chordInstruments,
+            'Chord Tone Recognition' => array_values(array_diff(self::allInstruments(), ['Bass Guitar', 'Upright Bass', 'Tuba'])),
             'Major Chord Extensions' => $chordInstruments,
             'Minor Chord Extensions' => $chordInstruments,
             'Dominant Chord Extensions' => $chordInstruments,

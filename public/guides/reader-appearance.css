@@ -1,0 +1,28 @@
+html.guide-dark {
+    color-scheme: dark;
+    background: #111113;
+}
+
+html.guide-dark body {
+    background: #111113;
+    color: #f4f4f5;
+}
+
+html.guide-dark header {
+    background: #18181b;
+    border-color: #353539;
+}
+
+html.guide-dark button {
+    background: #242428;
+    border-color: #404046;
+    color: #f4f4f5;
+}
+
+html.guide-dark button:not(:disabled):hover {
+    background: #34343a;
+}
+
+html.guide-dark canvas {
+    filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.94);
+}

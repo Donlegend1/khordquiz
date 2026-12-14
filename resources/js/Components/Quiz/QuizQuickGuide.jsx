@@ -54,7 +54,7 @@ export default function QuizQuickGuide({ id, badge, heading, intro, steps, hint,
                     {hint && <p className="mt-5 border-t border-neutral-100 pt-4 text-xs leading-relaxed text-neutral-400">{t(hint)}</p>}
                 </div>
 
-                <div className="border-t border-neutral-200 bg-[#F8F6F3] px-5 py-6 sm:border-l sm:border-t-0 sm:px-6">
+                <div className="border-t border-neutral-200 bg-[#F8F6F3] px-5 py-6 [.dark_&]:bg-[#202024] sm:border-l sm:border-t-0 sm:px-6">
                     {example}
                 </div>
             </div>

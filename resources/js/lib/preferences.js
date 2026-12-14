@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect } from 'react';
 
 // Member settings that change how the web app behaves, shared on every page by
 // HandleInertiaRequests (`preferences`). Guests and auth pages get the defaults.
-const DEFAULTS = { appearance: 'System', notation: 'Solfège', sound_effects: true, haptics: true, timezone: null };
+const DEFAULTS = { appearance: 'Light', notation: 'Solfège', sound_effects: true, haptics: true, timezone: null };
 
 export function usePreferences() {
     return { ...DEFAULTS, ...(usePage().props.preferences ?? {}) };

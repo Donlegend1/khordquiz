@@ -38,7 +38,7 @@ export default function ReportQuestion({ quizSlug, questionId, sessionId }) {
                 </label>
                 <p className="text-xs text-neutral-500">{t('The quiz, question and instrument are included automatically.')}</p>
                 {Object.values(form.errors).map(error => <p role="alert" key={error} className="text-red-700">{error}</p>)}
-                <div className="flex gap-3"><button disabled={form.processing} className="min-h-11 rounded-lg bg-neutral-900 px-4 font-semibold text-white disabled:opacity-50">{form.processing ? t('Sending…') : t('Send report')}</button><button type="button" onClick={() => { details.current.open = false; details.current.querySelector('summary')?.focus({ preventScroll: true }); }} className="min-h-11 px-3">{t('Cancel')}</button></div>
+                <div className="flex gap-3"><button disabled={form.processing} className="min-h-11 rounded-lg bg-neutral-900 px-4 font-semibold text-white disabled:opacity-50 [.dark_&]:!bg-brand [.dark_&]:hover:!bg-brand-dark [.dark_&]:focus-visible:outline-brand">{form.processing ? t('Sending…') : t('Send report')}</button><button type="button" onClick={() => { details.current.open = false; details.current.querySelector('summary')?.focus({ preventScroll: true }); }} className="min-h-11 px-3">{t('Cancel')}</button></div>
             </form>}
         </div>
     </details>;

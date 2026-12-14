@@ -137,7 +137,7 @@ export default function EditProfile() {
                     >
                         {processing ? t('Saving…') : t('Save Changes')}
                     </button>
-                    <Link href={route('account')} className="rounded-xl px-5 py-3.5 text-sm font-semibold text-neutral-600 hover:bg-neutral-50">
+                    <Link href={route('account')} className="rounded-xl border border-neutral-200 bg-neutral-100 px-5 py-3.5 text-sm font-semibold text-neutral-900 transition-colors hover:bg-neutral-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand [.dark_&]:!border-white/15 [.dark_&]:!bg-[#27272A] [.dark_&]:!text-white [.dark_&]:hover:!bg-[#35353A]">
                         {t('Cancel')}
                     </Link>
                 </div>

@@ -362,7 +362,7 @@ function MobileCategoryRow({ quiz, categorySlug, selected }) {
 // now reused both as the flat fallback (Find the Key #1/#2, whose "sounds" are
 // recording types, not instruments) and as the per-category tile row below the
 // category tabs.
-function SoundTiles({ sounds, sound, onSelect }) {
+function SoundTiles({ sounds, sound, onSelect, keyFinding = false }) {
     const t = useTrans();
 
     return (
@@ -374,9 +374,10 @@ function SoundTiles({ sounds, sound, onSelect }) {
                         key={option}
                         type="button"
                         onClick={() => onSelect(option)}
+                        aria-pressed={active}
                         className={`flex w-[31%] flex-col items-center justify-center gap-1 rounded-xl border px-3 py-3 text-center transition-colors duration-150 sm:w-auto sm:flex-1 sm:py-4 ${
                             active ? 'border-brand/60 bg-brand/5' : 'border-black/10 bg-white hover:bg-neutral-50'
-                        }`}
+                        } ${keyFinding && !active ? 'xl:[.dark_&]:!bg-[#18181B] xl:[.dark_&]:hover:!bg-[#202024]' : ''}`}
                     >
                         <SoundIcon sound={option} />
                         <span className={`truncate text-xs ${active ? 'font-bold text-brand' : 'font-medium text-neutral-600'}`}>
@@ -396,7 +397,7 @@ function SoundTiles({ sounds, sound, onSelect }) {
 // Guitar) to any other specific instrument in the same or a different family
 // (e.g. Strings specifically, not whichever Strings-family instrument
 // resolves by default) is always exactly one tap.
-function SoundPicker({ sounds, sound, onSelect, defaultInstrument, availableSounds }) {
+function SoundPicker({ sounds, sound, onSelect, defaultInstrument, availableSounds, keyFinding }) {
     const t = useTrans();
     // `sounds` is a narrow, curated "one tile per family" list (e.g. just
     // "Piano", never EP/Upright Piano/Organ alongside it) — kept around only
@@ -459,7 +460,7 @@ function SoundPicker({ sounds, sound, onSelect, defaultInstrument, availableSoun
         return (
             <div className="mt-4">
                 <p className="text-xs font-semibold text-neutral-700">{t('Choose a sound')}</p>
-                <SoundTiles sounds={sounds} sound={sound} onSelect={onSelect} />
+                <SoundTiles sounds={sounds} sound={sound} onSelect={onSelect} keyFinding={keyFinding} />
             </div>
         );
     }
@@ -471,8 +472,10 @@ function SoundPicker({ sounds, sound, onSelect, defaultInstrument, availableSoun
             <button
                 type="button"
                 onClick={() => setOpen(true)}
-                className={`mt-2.5 flex w-full items-center gap-2.5 rounded-xl border px-3.5 py-3 text-left transition-colors duration-150 hover:bg-neutral-50 ${
-                    sound ? 'border-black/10 bg-white' : 'border-brand/30 bg-brand/5'
+                aria-haspopup="dialog"
+                aria-expanded={open}
+                className={`mt-2.5 flex w-full items-center gap-2.5 rounded-xl border px-3.5 py-3 text-left transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand hover:bg-neutral-50 ${
+                    sound ? 'border-black/10 bg-white [.dark_&]:!border-white/20 [.dark_&]:bg-[#0C0C0D] [.dark_&]:hover:bg-[#141416]' : 'border-brand/30 bg-brand/5'
                 }`}
             >
                 {sound ? (
@@ -480,7 +483,7 @@ function SoundPicker({ sounds, sound, onSelect, defaultInstrument, availableSoun
                         <SoundIcon sound={sound} />
                         <span className="flex-1 text-sm font-semibold text-neutral-900">{t(INSTRUMENT_LABELS[sound] ?? sound)}</span>
                         {sound === defaultInstrument && (
-                            <span className="rounded-full bg-brand/10 px-2 py-0.5 text-[10px] font-semibold text-brand">{t('Default')}</span>
+                            <span className="rounded-full bg-brand/10 px-2 py-0.5 text-[10px] font-semibold text-brand [.dark_&]:bg-[#281211] [.dark_&]:text-[#F16A60]">{t('Default')}</span>
                         )}
                     </>
                 ) : (
@@ -891,6 +894,7 @@ function DetailPane({ quiz, standalone = false }) {
                 onSelect={setSound}
                 defaultInstrument={defaultInstrument}
                 availableSounds={quiz.availableSounds}
+                keyFinding={hasKeyFindingGuide}
             />
 
             {quiz.score != null && <LastAttemptCard quiz={quiz} className="mt-5 flex xl:hidden" />}
@@ -995,6 +999,15 @@ export default function QuizCategory({ category, categorySlug, selectedSlug, qui
     const t = useTrans();
     const hasIllustratedGuide = quizzes.some((quiz) => hasQuizGuide(quiz));
     const selected = quizzes.find((quiz) => quiz.slug === selectedSlug) ?? quizzes[0] ?? null;
+    const guideLink = illustratedGuide && (
+        <Link href={route('quiz.illustrated-guide', { slug: illustratedGuide.slug, quiz: selectedSlug ?? undefined })} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-900 transition-colors hover:border-neutral-400 hover:bg-neutral-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand [.dark_&]:!border-white/20 [.dark_&]:!bg-[#202024] [.dark_&]:!text-white [.dark_&]:hover:!bg-[#303036]">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 shrink-0 text-brand [.dark_&]:text-rose-300">
+                <path d="M14 3H6a1 1 0 00-1 1v16a1 1 0 001 1h12a1 1 0 001-1V8z" />
+                <path d="M14 3v5h5M8 12h8M8 16h6" />
+            </svg>
+            {t('View illustrated guide')}
+        </Link>
+    );
 
     return (
         <AppShell
@@ -1024,6 +1037,7 @@ export default function QuizCategory({ category, categorySlug, selectedSlug, qui
                 which one shows. */}
             {selectedSlug ? (
                 <div className="xl:hidden">
+                    {guideLink && <div className="mb-4">{guideLink}</div>}
                     <DetailPane quiz={selected} standalone />
                 </div>
             ) : (
