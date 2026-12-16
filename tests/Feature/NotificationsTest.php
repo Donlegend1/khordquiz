@@ -73,10 +73,10 @@ class NotificationsTest extends TestCase
         $slug = rawurlencode('Relative Tone Pitch no1');
 
         $this->postJson('/api/v1/quizzes/'.$slug.'/sessions', ['correct' => 20, 'total' => 25])->assertSuccessful();
-        $this->assertSame(0, $member->notifications()->count());
+        $this->assertSame(0, $member->notifications()->where('type', PerfectScore::class)->count());
 
         $this->postJson('/api/v1/quizzes/'.$slug.'/sessions', ['correct' => 25, 'total' => 25])->assertSuccessful();
-        $this->assertSame(['quiz' => 'Relative Tone Pitch #1'], $member->notifications()->sole()->data['params']);
+        $this->assertSame(['quiz' => 'Relative Tone Pitch #1'], $member->notifications()->where('type', PerfectScore::class)->sole()->data['params']);
     }
 
     public function test_a_recorded_payment_creates_a_notification(): void

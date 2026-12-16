@@ -55,7 +55,6 @@ class FindTheNoteKeyboardAudioTest extends TestCase
             $request = Request::create('/');
             $request->setUserResolver(fn () => new User(['default_instrument' => $sound]));
             $this->assertSame($map, $keyKeyboard->invoke($controller, $request), $sound);
-            $this->assertSame(['F#/Gb' => $map['F#/Gb']], $keyKeyboard->invoke($controller, $request, 'F#/Gb'), $sound);
             foreach ($choices as $answer) {
                 $note = NoteSample::fromAnswer($answer, 'melodic', $slug)[0];
                 $this->assertSame(NoteSample::url(NoteSample::path($slug, $note['degree'], $note['octave'])), $map[$answer], $sound.'/'.$answer);
@@ -65,7 +64,7 @@ class FindTheNoteKeyboardAudioTest extends TestCase
         $this->assertSame(NoteSample::url('notes/piano/do-c4.wav'), $piano['C']);
         $this->assertSame(NoteSample::url('notes/piano/fsharp-c4.wav'), $piano['F#/Gb']);
 
-        $user = User::factory()->create();
+        $user = User::factory()->create(['plan_choice' => 'yearly', 'plan_started_at' => now()]);
         $this->actingAs($user)->post(route('quiz.start', $quiz), ['sound' => 'Piano'])->assertRedirect();
         $attempt = QuizAttempt::where('quiz_id', $quiz->id)->firstOrFail();
         $answer = $quiz->questions()->findOrFail($attempt->questionIdAt(1))->answer;
@@ -83,7 +82,6 @@ class FindTheNoteKeyboardAudioTest extends TestCase
         $controller = app(QuizController::class);
 
         $this->assertSame(['C' => NoteSample::url('notes/piano/do-c4.wav')], $keyboard->invoke($controller, $request));
-        $this->assertSame([], $keyboard->invoke($controller, $request, 'F#/Gb'));
     }
 
     public function test_attached_note_and_keyboard_stay_in_the_same_register(): void
@@ -96,7 +94,7 @@ class FindTheNoteKeyboardAudioTest extends TestCase
         $this->assertSame(['C' => NoteSample::url('notes/piano/c-c4.wav')], $map);
         $request = Request::create('/');
         $request->setUserResolver(fn () => new User(['default_instrument' => 'Piano']));
-        $keyMap = (new \ReflectionMethod(QuizController::class, 'defaultInstrumentKeyboardAudio'))->invoke(app(QuizController::class), $request, 'C');
+        $keyMap = (new \ReflectionMethod(QuizController::class, 'defaultInstrumentKeyboardAudio'))->invoke(app(QuizController::class), $request);
         $this->assertSame($map, $keyMap);
     }
 }

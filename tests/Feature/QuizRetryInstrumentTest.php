@@ -26,7 +26,7 @@ class QuizRetryInstrumentTest extends TestCase
     public function test_retry_without_a_sound_keeps_the_saved_default_instrument(): void
     {
         $quiz = $this->quiz();
-        $user = User::factory()->create(['default_instrument' => 'Upright Piano']);
+        $user = User::factory()->create(['default_instrument' => 'Upright Piano', 'plan_choice' => 'yearly', 'plan_started_at' => now()]);
         $attempt = QuizAttempt::factory()->create(['quiz_id' => $quiz->id, 'user_id' => $user->id, 'sound' => 'Upright Piano', 'status' => QuizAttempt::STATUS_COMPLETED, 'completed_at' => now()]);
         $this->actingAs($user)->post(route('quiz.start', $quiz))->assertRedirect(route('quiz.play', $quiz));
         $this->assertSame('Upright Piano', $attempt->fresh()->sound);
@@ -36,7 +36,7 @@ class QuizRetryInstrumentTest extends TestCase
     public function test_results_expose_the_attempt_sound_and_retry_preserves_an_explicit_selection(): void
     {
         $quiz = $this->quiz();
-        $user = User::factory()->create(['default_instrument' => 'Upright Piano']);
+        $user = User::factory()->create(['default_instrument' => 'Upright Piano', 'plan_choice' => 'yearly', 'plan_started_at' => now()]);
         $attempt = QuizAttempt::factory()->create(['quiz_id' => $quiz->id, 'user_id' => $user->id, 'sound' => 'EP', 'status' => QuizAttempt::STATUS_COMPLETED, 'completed_at' => now()]);
         $props = $this->actingAs($user)->get(route('quiz.results', $quiz))->assertOk()->viewData('page')['props'];
         $this->assertSame('EP', $props['result']['sound']);
@@ -47,7 +47,7 @@ class QuizRetryInstrumentTest extends TestCase
     public function test_unavailable_saved_instrument_uses_an_available_quiz_sound(): void
     {
         $quiz = $this->quiz();
-        $user = User::factory()->create(['default_instrument' => 'Not an instrument']);
+        $user = User::factory()->create(['default_instrument' => 'Not an instrument', 'plan_choice' => 'yearly', 'plan_started_at' => now()]);
         $this->actingAs($user)->post(route('quiz.start', $quiz))->assertRedirect();
         $this->assertSame('Piano', $quiz->attempts()->firstOrFail()->sound);
     }

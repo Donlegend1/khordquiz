@@ -1,5 +1,3 @@
-import VideoEmbed from '@/Components/Quiz/VideoEmbed';
-import { QuizVideoContext } from '@/Components/Quiz/QuizQuickGuide';
 import { shuffled, reshuffleAvoiding } from '@/lib/referenceAudio';
 import InstrumentIcon, { FAMILY_INSTRUMENTS } from '@/Components/Quiz/InstrumentIcon';
 import instrumentIcons from '@/data/instrumentIcons.json';
@@ -902,7 +900,6 @@ function DetailPane({ quiz, standalone = false }) {
                 <LastAttemptCard quiz={quiz} className="hidden shrink-0 xl:flex" />
             </div>
 
-            <QuizVideoContext.Provider value={quiz.video_embed}>
             {scaleGuide ? (
                 <ScaleGuide
                     guide={scaleGuide}
@@ -1008,18 +1005,12 @@ function DetailPane({ quiz, standalone = false }) {
                     listenAvailable={hasReferenceAudio}
                     listenDisabled={soundMissing}
                 />
-            ) : quiz.video_embed ? (
-                <VideoEmbed
-                    html={quiz.video_embed}
-                    className="-mx-6 mt-5 aspect-video overflow-hidden rounded-2xl bg-neutral-900 [&_iframe]:h-full [&_iframe]:w-full sm:-mx-7"
-                />
             ) : (
                 <div className="-mx-6 mt-5 flex aspect-video items-center justify-center rounded-2xl bg-neutral-100 text-sm text-neutral-400 sm:-mx-7">
-                    {t('No video for this quiz yet')}
+                    {t('Video guide coming soon')}
                 </div>
             )}
 
-            </QuizVideoContext.Provider>
 
             <div className="mt-4 rounded-2xl border border-black/5 bg-neutral-50 p-4">
                 <div className="flex items-center gap-2 text-neutral-400">

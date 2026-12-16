@@ -331,14 +331,14 @@ function NavRow({ item, mounted, onNavigate }) {
                 mounted ? 'translate-x-0 opacity-100' : '-translate-x-1.5 opacity-0'
             } ${
                 item.current
-                    ? 'border-brand/15 bg-brand/[0.06] text-brand [.dark_&]:text-white shadow-[0_1px_3px_rgba(17,24,39,0.06)]'
+                    ? 'border-brand/15 bg-brand/[0.06] text-brand [.dark_&]:text-white [.dark_&]:border-[#55555B] [.dark_&]:bg-[#29292B] shadow-[0_1px_3px_rgba(17,24,39,0.06)]'
                     : 'border-transparent text-neutral-600 hover:border-black/5 hover:bg-neutral-50 hover:text-neutral-900'
             }`}
         >
             <span
                 className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-all duration-200 ${
                     item.current
-                        ? 'bg-white text-brand shadow-sm ring-1 ring-brand/10'
+                        ? 'bg-white text-brand shadow-sm ring-1 ring-brand/10 [.dark_&]:!bg-[#18181B] [.dark_&]:text-white [.dark_&]:ring-[#66666D]'
                         : 'bg-neutral-100 text-neutral-500 group-hover:bg-white group-hover:text-neutral-700 group-hover:shadow-sm'
                 }`}
             >
