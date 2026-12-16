@@ -81,7 +81,11 @@ Route::middleware(['auth', 'verified', 'profile-setup'])->group(function () {
         Route::get('/quiz/play/{quiz:slug}/question', [QuizController::class, 'play'])->name('quiz.play');
         Route::post('/quiz/play/{quiz:slug}/answer', [QuizController::class, 'answer'])->name('quiz.answer');
         Route::post('/quiz/play/{quiz:slug}/next', [QuizController::class, 'next'])->name('quiz.next');
+        Route::post('/challenges/{challenge}/play', [QuizController::class, 'playChallenge'])->name('challenges.play');
     });
+    Route::post('/quiz/play/{quiz:slug}/challenge', [QuizController::class, 'sendChallenge'])->name('quiz.challenge');
+    // The link members share; signing in first brings the friend back here.
+    Route::get('/c/{token}', [ChallengeController::class, 'accept'])->where('token', '[A-Za-z0-9]+')->name('challenges.accept');
     Route::post('/quiz/play/{quiz:slug}/cancel', [QuizController::class, 'cancel'])->name('quiz.cancel');
     Route::get('/quiz/play/{quiz:slug}/results', [QuizController::class, 'results'])->name('quiz.results');
     Route::post('/quiz/play/{quiz:slug}/bookmark', [QuizController::class, 'toggleBookmark'])->name('quiz.bookmark');
@@ -103,7 +107,8 @@ Route::middleware(['auth', 'verified', 'profile-setup'])->group(function () {
 // Previews built with sample data — the real features aren't built yet.
 Route::middleware(['auth', 'verified', 'profile-setup'])->group(function () {
     Route::get('/for-you', [ProgressController::class, 'forYou'])->name('for-you');
-    Route::get('/mistakes', [ProgressController::class, 'mistakes'])->name('mistakes');
+    Route::get('/mistakes', [QuizController::class, 'mistakes'])->name('mistakes');
+    Route::post('/mistakes/answer', [QuizController::class, 'answerMistake'])->middleware(['quiz-access', 'throttle:60,1'])->name('mistakes.answer');
     Route::get('/saved', [QuizController::class, 'saved'])->name('saved');
     Route::get('/challenges', ChallengeController::class)->name('challenges');
     Route::get('/leaderboard', LeaderboardController::class)->name('leaderboard');

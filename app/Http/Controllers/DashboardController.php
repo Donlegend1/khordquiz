@@ -213,7 +213,7 @@ class DashboardController extends Controller
     {
         $answers = QuizAnswer::query()->where('user_id', $user->id)->orderBy('answered_at')->get();
 
-        return count(app(ProgressReport::class)->mistakes($answers));
+        return count(app(ProgressReport::class)->openMistakes($answers));
     }
 
     /**

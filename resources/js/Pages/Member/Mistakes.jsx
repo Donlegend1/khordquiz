@@ -1,11 +1,10 @@
-import { namingAnswersMatch } from '@/lib/chordNaming';
-import { FIND_THE_NOTE, REVIEW_ITEMS, activeMistakes, mistakeAnswerLabel, mistakeId, mistakeStorageKey, pianoSampleUrl, readClearedMistakes } from '@/lib/sampleMistakes';
+import { mistakeAnswerLabel } from '@/lib/mistakes';
+import { xsrfToken } from '@/lib/preferences';
 import TonicButton from '@/Components/Quiz/TonicButton';
 import AnswerBuilder, { answerLabelFor, answerTypeFor } from '@/Components/Quiz/AnswerBuilder';
-import { CATEGORY_ANSWER_PRESETS, KEY_CHOICES } from '@/lib/quizAnswerPresets';
 import AudioStimulus from '@/Components/Quiz/AudioStimulus';
 import AppShell from '@/Layouts/AppShell';
-import { Head, usePage } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { createNotePlayer } from '@/lib/audio-engine';
 import { useTrans } from '@/lib/i18n';
@@ -37,15 +36,11 @@ function CloseIcon(props) {
     );
 }
 
-// The displayed comparison pairs use the bundled octave-three piano samples.
-const KEYBOARD_AUDIO = Object.fromEntries(KEY_CHOICES.map((note) => [note, pianoSampleUrl(note)]));
-const KEY_LABELS = { Eb: 'D#/Eb', Bb: 'A#/Bb', 'C#': 'C#/Db', 'F#': 'F#/Gb', 'G#': 'G#/Ab' };
-
-function comparisonAudio(item, side) {
-    const chords = side === 'picked' ? item.pickedNotes : item.answerNotes;
-    return chords
-        ? { notes: chords.flatMap((chord, index) => chord.map((note) => ({ url: pianoSampleUrl(note), offset: index * 0.8 }))) }
-        : { src: pianoSampleUrl(item[side]) };
+// Notes for the note player: live-mixed samples when the question has them, else its one recording.
+function playableNotes(audio) {
+    if (!audio) return null;
+    if (audio.notes?.length) return audio.notes;
+    return audio.src ? [{ url: audio.src, offset: 0 }] : null;
 }
 
 function MistakeListenModal({ item, onClose, t = (text) => text }) {
@@ -54,10 +49,15 @@ function MistakeListenModal({ item, onClose, t = (text) => text }) {
     const [playing, setPlaying] = useState(null);
     const [selectedSide, setSelectedSide] = useState('picked');
     const [failed, setFailed] = useState(false);
-    const isKeyboard = item.quiz.title === FIND_THE_NOTE.title;
+    const { question } = item;
     const isProgression = answerTypeFor(item.quiz.category, item.quiz.title) === 'progression';
     const pickedParts = isProgression ? item.picked.split(' - ') : [mistakeAnswerLabel(item.picked)];
     const correctParts = isProgression ? item.answer.split(' - ') : [mistakeAnswerLabel(item.answer)];
+    const sides = {
+        picked: playableNotes(question?.picked_audio),
+        answer: playableNotes(question?.answer_audio),
+        tonic: question?.tonic_notes ?? null,
+    };
 
     useEffect(() => () => {
         playbackRequest.current++;
@@ -76,9 +76,8 @@ function MistakeListenModal({ item, onClose, t = (text) => text }) {
         }
         setPlaying(side);
 
-        const audio = side === 'tonic' ? { notes: item.tonicNotes } : comparisonAudio(item, side);
         try {
-            const player = await createNotePlayer(audio.notes ?? [{ url: audio.src, offset: 0 }], {
+            const player = await createNotePlayer(sides[side], {
                 onEnded: () => {
                     if (request === playbackRequest.current) setPlaying(null);
                 },
@@ -108,7 +107,7 @@ function MistakeListenModal({ item, onClose, t = (text) => text }) {
                 </div>
                 <p className="mt-3 text-sm text-white/70">{t(item.quiz.title)}</p>
 
-                {item.tonicNotes?.length > 0 && (
+                {sides.tonic && (
                     <button type="button" onClick={() => play('tonic')} className="mt-4 rounded-lg border border-white/20 px-3 py-2 text-sm hover:bg-white/10">
                         {playing === 'tonic' ? t('Stop home note') : t('Play home note (Do)')}
                     </button>
@@ -121,14 +120,16 @@ function MistakeListenModal({ item, onClose, t = (text) => text }) {
                     ].map(({ side, heading, playLabel, stopLabel }) => {
                         const active = playing === side;
                         const label = t(active ? stopLabel : playLabel);
+                        const playable = Boolean(sides[side]);
                         return (
                             <h3 key={side} className="min-w-0">
                                 <button
                                     type="button"
                                     onClick={() => play(side)}
-                                    aria-label={label}
-                                    title={label}
-                                    className={`relative inline-flex min-h-11 max-w-full items-center justify-center rounded-full px-3.5 text-center text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand before:absolute before:inset-x-0 before:inset-y-2 before:rounded-full before:content-[''] ${selectedSide === side ? 'text-white before:bg-brand' : 'text-white/75 hover:text-white hover:before:bg-white/10'}`}
+                                    disabled={!playable}
+                                    aria-label={playable ? label : t(heading)}
+                                    title={playable ? label : t('No recording for this answer yet')}
+                                    className={`relative inline-flex min-h-11 max-w-full items-center justify-center rounded-full px-3.5 text-center text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-default disabled:opacity-60 before:absolute before:inset-x-0 before:inset-y-2 before:rounded-full before:content-[''] ${selectedSide === side ? 'text-white before:bg-brand' : 'text-white/75 hover:text-white hover:before:bg-white/10'}`}
                                 >
                                     <span className="relative">{t(heading)}</span>
                                     {active && <svg viewBox="0 0 12 12" fill="currentColor" aria-hidden="true" className="relative ml-1.5 h-2.5 w-2.5 shrink-0"><rect x="2" y="2" width="8" height="8" rx="1" /></svg>}
@@ -152,47 +153,133 @@ function MistakeListenModal({ item, onClose, t = (text) => text }) {
                 </div>
                 {failed && <p role="status" className="mt-3 text-sm text-rose-300">{t('The sound could not play. Please try again.')}</p>}
 
-                {isKeyboard && (
+                {Object.keys(question?.keyboard_audio ?? {}).length > 0 && (
                     <div className="mt-5">
                         <AnswerBuilder
                             quiz={item.quiz}
-                            choices={KEY_CHOICES}
-                            chosen={KEY_LABELS[item.picked] ?? item.picked}
-                            correctAnswer={KEY_LABELS[item.answer] ?? item.answer}
+                            choices={question.choices}
+                            keyboardAudio={question.keyboard_audio}
+                            chosen={item.picked}
+                            correctAnswer={item.answer}
                             answered
                             review
                         />
                     </div>
                 )}
-
             </section>
         </div>
     );
 }
 
-// Real pairs from the member's own wrong answers (QuizHistory::confusedPairs).
-export default function Mistakes({ confusions = [] }) {
-    const t = useTrans();
-    const [reviewPosition, setReviewPosition] = useState(null);
-    const memberId = usePage().props.auth?.user?.id;
-    const storageKey = mistakeStorageKey(memberId);
-    const [cleared, setCleared] = useState(() => readClearedMistakes(storageKey));
-    const items = activeMistakes(cleared);
-    const currentItem = reviewPosition === null ? null : REVIEW_ITEMS[reviewPosition];
-    const nextItem = REVIEW_ITEMS.slice((reviewPosition ?? -1) + 1)
-        .find((item) => !cleared.has(mistakeId(item)));
+// Replays the real question the member missed. The server grades it and logs
+// the answer, so a correct one closes the mistake.
+function MistakePractice({ item, onClose, onCorrect, onContinue, hasNext, t = (text) => text }) {
+    const [picked, setPicked] = useState(null);
+    const [result, setResult] = useState(null);
+    const [checking, setChecking] = useState(false);
+    const [failed, setFailed] = useState(false);
+    const { quiz, question } = item;
 
-    function clearMistake(item) {
-        const updated = new Set(cleared).add(mistakeId(item));
-        setCleared(updated);
+    async function checkAnswer() {
+        setChecking(true);
+        setFailed(false);
         try {
-            localStorage.setItem(storageKey, JSON.stringify([...updated]));
+            const response = await fetch(route('mistakes.answer'), {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-XSRF-TOKEN': xsrfToken() },
+                body: JSON.stringify({ question_id: question.id, choice: picked }),
+            });
+            if (!response.ok) throw new Error(String(response.status));
+            const graded = await response.json();
+            setResult(graded);
+            if (graded.correct) onCorrect(item);
         } catch {
-            // Keep the queue usable when browser storage is disabled.
+            setFailed(true);
+        } finally {
+            setChecking(false);
         }
     }
 
+    return (
+        <section className="mx-auto max-w-2xl rounded-2xl border border-black/5 bg-white p-5 text-neutral-900 sm:p-8" aria-labelledby="mistake-retry-heading">
+            <button type="button" onClick={onClose} className="inline-flex min-h-11 items-center gap-2 rounded-lg text-left text-sm font-medium text-neutral-600 hover:text-neutral-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true" className="h-4 w-4 shrink-0">
+                    <path d="m14 6-6 6 6 6" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                {t('Back to mistakes')}
+            </button>
+            <h2 id="mistake-retry-heading" className="mt-1 text-xl font-bold sm:text-2xl">{t(quiz.title)}</h2>
+            <p className="mt-2 font-semibold">{t(question.prompt || answerLabelFor(quiz.category, quiz.title))}</p>
+            <div className="mt-4">
+                <AudioStimulus questionKey={`${item.id}`} src={question.answer_audio?.src} notes={question.answer_audio?.notes} />
+            </div>
+            {question.tonic_notes?.length > 0 && (
+                <div className="mt-3">
+                    <TonicButton notes={question.tonic_notes} />
+                </div>
+            )}
+            <div className="mt-5">
+                <AnswerBuilder
+                    quiz={quiz}
+                    choices={question.choices ?? []}
+                    keyboardAudio={question.keyboard_audio}
+                    answerLength={question.answer_length}
+                    answered={Boolean(result)}
+                    chosen={picked}
+                    correctAnswer={result?.answer}
+                    onChange={setPicked}
+                />
+            </div>
+
+            {result ? (
+                <div className="mt-5">
+                    {result.correct ? (
+                        <p role="status" className="font-semibold text-emerald-700">{t('Correct! Cleared from Mistakes.')}</p>
+                    ) : (
+                        <p role="status" className="font-semibold">{t('Correct answer')} · <span className="text-emerald-700">{mistakeAnswerLabel(result.answer)}</span></p>
+                    )}
+                    <button type="button" onClick={onContinue} className="mt-4 rounded-xl bg-brand px-5 py-3 font-semibold text-white hover:bg-brand-dark">
+                        {hasNext ? t('Next question') : t('Finish review')}
+                    </button>
+                </div>
+            ) : (
+                <>
+                    {failed && <p role="status" className="mt-4 text-sm text-rose-700">{t('Your answer could not be checked. Please try again.')}</p>}
+                    <button
+                        type="button"
+                        disabled={!picked || checking}
+                        onClick={checkAnswer}
+                        className="mt-6 rounded-xl bg-brand px-5 py-3 font-semibold text-white hover:bg-brand-dark disabled:opacity-50"
+                    >
+                        {t('Check answer')}
+                    </button>
+                </>
+            )}
+        </section>
+    );
+}
+
+// The member's real open mistakes from their quiz answers (QuizController::mistakes).
+export default function Mistakes({ mistakes = [] }) {
+    const t = useTrans();
+    const [cleared, setCleared] = useState(() => new Set());
+    const [queue, setQueue] = useState(null);
+    const [reviewPosition, setReviewPosition] = useState(0);
     const [openItem, setOpenItem] = useState(null);
+    const items = mistakes.filter((item) => !cleared.has(item.id));
+    const reviewable = items.filter((item) => item.question);
+    const currentItem = queue?.[reviewPosition] ?? null;
+
+    function clearMistake(item) {
+        setCleared((previous) => new Set(previous).add(item.id));
+    }
+
+    function finishReview() {
+        setQueue(null);
+        setReviewPosition(0);
+        router.reload({ only: ['mistakes'] });
+    }
 
     return (
         <AppShell eyebrow={t('Member')} title={t('Mistakes')} intro={t('Your most-confused pairs, ranked by how often it happens.')}>
@@ -200,27 +287,28 @@ export default function Mistakes({ confusions = [] }) {
 
             {currentItem ? (
                 <MistakePractice
-                    key={reviewPosition}
+                    key={currentItem.id}
                     item={currentItem}
-                    onClose={() => setReviewPosition(null)}
+                    onClose={finishReview}
                     onCorrect={clearMistake}
-                    onContinue={() => setReviewPosition(nextItem ? REVIEW_ITEMS.indexOf(nextItem) : null)}
-                    hasNext={Boolean(nextItem)}
+                    onContinue={() => (reviewPosition + 1 < queue.length ? setReviewPosition(reviewPosition + 1) : finishReview())}
+                    hasNext={reviewPosition + 1 < queue.length}
                     t={t}
                 />
             ) : (
                 <section className="rounded-2xl border border-black/5 bg-white p-5 sm:p-6">
                     <h2 className="text-lg font-semibold">{t('Most confused')}</h2>
 
-
                     {items.length === 0 ? (
                         <div className="mt-4 flex flex-col items-center rounded-2xl border border-dashed border-neutral-300 px-5 py-10 text-center">
                             <span className="flex h-12 w-12 items-center justify-center rounded-full bg-neutral-100 text-neutral-400">
                                 <RefreshIcon className="h-5 w-5" />
                             </span>
-                            <p className="mt-3 text-sm font-medium text-neutral-700">{t('All caught up')}</p>
+                            <p className="mt-3 text-sm font-medium text-neutral-700">{mistakes.length === 0 ? t('No mistakes yet') : t('All caught up')}</p>
                             <p className="mt-1 max-w-xs text-sm text-neutral-500">
-                                {t('You cleared all the mistakes in this review.')}
+                                {mistakes.length === 0
+                                    ? t('Questions you miss in a quiz show up here so you can practise them again.')
+                                    : t('You cleared all the mistakes in this review.')}
                             </p>
                         </div>
                     ) : (
@@ -228,12 +316,12 @@ export default function Mistakes({ confusions = [] }) {
                             <ul className="mt-4 space-y-3">
                                 {items.map((item) => (
                                     <li
-                                        key={mistakeId(item)}
+                                        key={item.id}
                                         className="flex items-center justify-between gap-3 rounded-2xl bg-[#FBEDEC] px-4 py-3.5 text-sm text-neutral-800 [.dark_&]:bg-[#202024] [.dark_&]:text-[#E4E4E7]"
                                     >
                                         <div className="min-w-0">
-                                        <p className="mb-1 text-xs font-semibold">{t(item.quiz.title)}</p>
-                                            {t('You picked :picked when it was :answer')
+                                            <p className="mb-1 text-xs font-semibold">{t(item.quiz.title)}</p>
+                                            {(item.picked ? t('You picked :picked when it was :answer') : t('No answer when it was :answer'))
                                                 .split(/(:picked|:answer)/)
                                                 .map((part, i) =>
                                                     part === ':picked' ? (
@@ -249,26 +337,33 @@ export default function Mistakes({ confusions = [] }) {
                                             </p>
                                         </div>
 
-                                        <button
-                                            type="button"
-                                            onClick={() => setOpenItem(item)}
-                                            className="flex shrink-0 items-center gap-1.5 rounded-full bg-neutral-900 px-3.5 py-1.5 text-xs font-semibold text-white"
-                                        >
-                                            <HeadsetIcon className="h-3.5 w-3.5" />
-                                            {t('Listen')}
-                                        </button>
+                                        {item.question && (
+                                            <button
+                                                type="button"
+                                                onClick={() => setOpenItem(item)}
+                                                className="flex shrink-0 items-center gap-1.5 rounded-full bg-neutral-900 px-3.5 py-1.5 text-xs font-semibold text-white"
+                                            >
+                                                <HeadsetIcon className="h-3.5 w-3.5" />
+                                                {t('Listen')}
+                                            </button>
+                                        )}
                                     </li>
                                 ))}
                             </ul>
 
-                            <button
-                                type="button"
-                                onClick={() => setReviewPosition(REVIEW_ITEMS.indexOf(items[0]))}
-                                className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-neutral-900 px-5 py-3.5 text-sm font-semibold text-white [.dark_&]:bg-[#27272A]"
-                            >
-                                <RefreshIcon className="h-4 w-4" />
-                                {t('Review mistakes')} ({items.length})
-                            </button>
+                            {reviewable.length > 0 && (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setQueue(reviewable);
+                                        setReviewPosition(0);
+                                    }}
+                                    className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-neutral-900 px-5 py-3.5 text-sm font-semibold text-white [.dark_&]:bg-[#27272A]"
+                                >
+                                    <RefreshIcon className="h-4 w-4" />
+                                    {t('Review mistakes')} ({reviewable.length})
+                                </button>
+                            )}
                         </>
                     )}
                 </section>

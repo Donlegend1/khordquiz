@@ -1,6 +1,6 @@
 import ReportQuestion from '@/Components/Quiz/ReportQuestion';
 import AppShell from '@/Layouts/AppShell';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import { tk, useTrans } from '@/lib/i18n';
 import AudioStimulus from '@/Components/Quiz/AudioStimulus';
@@ -179,7 +179,110 @@ function Stat({ color, label, value }) {
     );
 }
 
-export default function QuizResults({ quiz, result, review, review_keyboard_audio = {}, initial_review = false, history_notice, history_session_id }) {
+async function shareChallenge(url, text) {
+    if (!navigator.share) return false;
+    try {
+        await navigator.share({ title: 'KhordQuiz', text, url });
+        return true;
+    } catch {
+        // Cancelled, or the browser wants a fresh tap: the Share button stays available.
+        return false;
+    }
+}
+
+function ChallengeShare({ quiz, result, url }) {
+    const t = useTrans();
+    const [sending, setSending] = useState(false);
+    const [copied, setCopied] = useState(false);
+    const text = t('Can you beat my :correct/:total on :quiz?', { correct: result.correct, total: result.total, quiz: t(quiz.title) });
+
+    function send() {
+        setSending(true);
+        router.post(route('quiz.challenge', quiz.slug), {}, {
+            preserveScroll: true,
+            onSuccess: (page) => {
+                if (page.props.challenge_url) shareChallenge(page.props.challenge_url, text);
+            },
+            onFinish: () => setSending(false),
+        });
+    }
+
+    async function copy() {
+        try {
+            await navigator.clipboard.writeText(url);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+        } catch {
+            setCopied(false);
+        }
+    }
+
+    if (!url) {
+        return (
+            <button
+                type="button"
+                onClick={send}
+                disabled={sending}
+                className="mt-3.5 flex w-full items-center justify-center gap-2 rounded-xl bg-brand py-3 text-sm font-bold text-white hover:bg-brand-dark disabled:opacity-50"
+            >
+                <SendIcon className="h-3.5 w-3.5" />
+                {sending ? t('Creating challenge…') : t('Send Challenge')}
+            </button>
+        );
+    }
+
+    return (
+        <div className="mt-3.5">
+            <label htmlFor="challenge-link" className="text-xs font-semibold text-neutral-500">{t('Challenge link')}</label>
+            <input
+                id="challenge-link"
+                readOnly
+                value={url}
+                onFocus={(event) => event.target.select()}
+                className="mt-1 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2.5 text-sm text-neutral-700"
+            />
+            <div className="mt-2.5 flex gap-2.5">
+                {typeof navigator !== 'undefined' && navigator.share && (
+                    <button
+                        type="button"
+                        onClick={() => shareChallenge(url, text)}
+                        className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-brand py-3 text-sm font-bold text-white hover:bg-brand-dark"
+                    >
+                        <SendIcon className="h-3.5 w-3.5" />
+                        {t('Share')}
+                    </button>
+                )}
+                <button
+                    type="button"
+                    onClick={copy}
+                    className="flex flex-1 items-center justify-center rounded-xl border border-neutral-300 bg-white py-3 text-sm font-bold text-neutral-900 hover:bg-neutral-50"
+                >
+                    {copied ? t('Copied!') : t('Copy link')}
+                </button>
+            </div>
+            <p role="status" className="sr-only">{copied ? t('Copied!') : ''}</p>
+        </div>
+    );
+}
+
+function ChallengeOutcome({ challenge, correct, total }) {
+    const t = useTrans();
+    const theirs = challenge.from_score;
+    const message = correct > theirs
+        ? t('You beat :name! :yours vs :theirs.', { name: challenge.from_name, yours: correct, theirs })
+        : correct < theirs
+          ? t(':name wins this one. :yours vs :theirs.', { name: challenge.from_name, yours: correct, theirs })
+          : t("It's a tie with :name at :yours/:total.", { name: challenge.from_name, yours: correct, total });
+
+    return (
+        <div role="status" className="mt-4 rounded-2xl border border-black/5 bg-white p-4 text-center">
+            <p className="text-xs font-semibold text-neutral-500">{t('Challenge from :name', { name: challenge.from_name })}</p>
+            <p className="mt-1 text-sm font-extrabold text-neutral-900">{message}</p>
+        </div>
+    );
+}
+
+export default function QuizResults({ quiz, result, review, review_keyboard_audio = {}, initial_review = false, history_notice, history_session_id, challenge_url = null, challenge = null }) {
     const { post, processing } = useForm({ sound: result.sound });
     const [reviewing, setReviewing] = useState(Boolean(initial_review && review?.length));
     const t = useTrans();
@@ -201,13 +304,15 @@ export default function QuizResults({ quiz, result, review, review_keyboard_audi
                     </p>
                 </div>
 
+                {challenge && <ChallengeOutcome challenge={challenge} correct={result.correct} total={result.total} />}
+
                 <div className="mt-4 flex gap-2.5">
                     <Stat color="#1E8E3E" label={t('Correct')} value={result.correct} />
                     <Stat color="#E00000" label={t('Wrong')} value={result.total - result.correct} />
                     <Stat label={t('Questions')} value={result.total} />
                 </div>
 
-                <div className="mt-4 rounded-2xl border border-black/5 bg-white p-4">
+                {!history_session_id && <div className="mt-4 rounded-2xl border border-black/5 bg-white p-4">
                     <div className="flex items-center gap-3">
                         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-brand">
                             <PeopleIcon className="h-5 w-5" />
@@ -219,14 +324,8 @@ export default function QuizResults({ quiz, result, review, review_keyboard_audi
                             </p>
                         </div>
                     </div>
-                    <button
-                        type="button"
-                        className="mt-3.5 flex w-full items-center justify-center gap-2 rounded-xl bg-brand py-3 text-sm font-bold text-white hover:bg-brand-dark disabled:opacity-50"
-                    >
-                        <SendIcon className="h-3.5 w-3.5" />
-                        {t('Send Challenge')}
-                    </button>
-                </div>
+                    <ChallengeShare quiz={quiz} result={result} url={challenge_url} />
+                </div>}
 
                 {Boolean(review?.length) && (
                     <button type="button" onClick={() => setReviewing(true)} className="mt-6 flex min-h-12 w-full items-center justify-between rounded-xl border border-neutral-300 bg-white px-5 text-sm font-bold text-neutral-900 hover:bg-neutral-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">

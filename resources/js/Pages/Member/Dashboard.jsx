@@ -1,4 +1,3 @@
-import { activeMistakes, mistakeStorageKey, readClearedMistakes } from '@/lib/sampleMistakes';
 import AppShell from '@/Layouts/AppShell';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import NotificationBadge, { relativeTime } from '@/Components/NotificationBadge';
@@ -390,7 +389,6 @@ export default function Dashboard({
 }) {
     const t = useTrans();
     const { auth } = usePage().props;
-    const mistakeCount = activeMistakes(readClearedMistakes(mistakeStorageKey(auth?.user?.id))).length;
     const firstName = auth.user.name.split(' ')[0];
 
     return (

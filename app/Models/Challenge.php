@@ -2,20 +2,35 @@
 
 namespace App\Models;
 
+use App\Support\MobileCatalog;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 class Challenge extends Model
 {
-    protected $fillable = ['user_id', 'mine', 'slug', 'total', 'from_name', 'from_avatar', 'from_score', 'sent_at'];
+    protected $fillable = [
+        'user_id', 'source_challenge_id', 'mine', 'slug', 'quiz_id', 'total',
+        'question_sequence', 'reference_note_sequence', 'sound',
+        'from_name', 'from_avatar', 'from_score', 'sent_at',
+    ];
 
     protected function casts(): array
     {
         return [
             'mine' => 'boolean',
             'sent_at' => 'datetime',
+            'question_sequence' => 'array',
+            'reference_note_sequence' => 'array',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (Challenge $challenge): void {
+            $challenge->token ??= Str::random(32);
+        });
     }
 
     public function user(): BelongsTo
@@ -23,9 +38,49 @@ class Challenge extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function quiz(): BelongsTo
+    {
+        return $this->belongsTo(Quiz::class);
+    }
+
+    /** The sender's challenge this received copy was accepted from. */
+    public function source(): BelongsTo
+    {
+        return $this->belongsTo(Challenge::class, 'source_challenge_id');
+    }
+
     public function results(): HasMany
     {
         return $this->hasMany(ChallengeResult::class);
+    }
+
+    /** The link a member sends to a friend. */
+    public function shareUrl(): string
+    {
+        return route('challenges.accept', $this->token);
+    }
+
+    /** The web quiz this challenge is played on, matched by slug for app-sent ones. */
+    public function playableQuiz(): ?Quiz
+    {
+        return $this->quiz ?? Quiz::query()->where('slug', $this->slug)->where('is_published', true)->first();
+    }
+
+    public function quizName(): string
+    {
+        return $this->quiz?->title ?? MobileCatalog::find($this->slug)['name'] ?? $this->slug;
+    }
+
+    /** "Ada L." — how a member appears to the friends they challenge. */
+    public static function displayNameFor(User $user): string
+    {
+        if ($user->first_name) {
+            $last = $user->last_name ? ' '.mb_substr($user->last_name, 0, 1).'.' : '';
+
+            return $user->first_name.$last;
+        }
+
+        return $user->name;
     }
 
     /**

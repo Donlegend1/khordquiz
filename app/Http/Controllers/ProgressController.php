@@ -30,13 +30,6 @@ class ProgressController extends Controller
         return Inertia::render('Member/AttemptHistory', ['history' => $history]);
     }
 
-    public function mistakes(Request $request): Response
-    {
-        return Inertia::render('Member/Mistakes', [
-            'confusions' => QuizHistory::confusedPairs($request->user(), 20),
-        ]);
-    }
-
     public function forYou(Request $request): Response
     {
         // One merged, deduplicated view of completed attempts + archived

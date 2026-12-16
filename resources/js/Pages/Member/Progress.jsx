@@ -1,4 +1,4 @@
-import { mistakeAnswerLabel } from '@/lib/sampleMistakes';
+import { mistakeAnswerLabel } from '@/lib/mistakes';
 import AppShell from '@/Layouts/AppShell';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';

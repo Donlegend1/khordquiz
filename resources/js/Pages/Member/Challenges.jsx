@@ -1,5 +1,6 @@
 import AppShell from '@/Layouts/AppShell';
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
+import { useState } from 'react';
 import { tk, useTrans } from '@/lib/i18n';
 
 // Real challenges from the challenges table (ChallengeController), the same
@@ -37,6 +38,32 @@ function ChallengeRow({ opponent, quiz, total, badge }) {
             </div>
             {badge}
         </li>
+    );
+}
+
+// A sent challenge nobody has played yet: the link can be sent again.
+function CopyLinkButton({ url }) {
+    const t = useTrans();
+    const [copied, setCopied] = useState(false);
+
+    async function copy() {
+        try {
+            await navigator.clipboard.writeText(url);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+        } catch {
+            window.prompt(t('Copy this challenge link'), url);
+        }
+    }
+
+    return (
+        <button
+            type="button"
+            onClick={copy}
+            className="min-h-9 shrink-0 rounded-full bg-neutral-100 px-3 py-1.5 text-xs font-medium text-neutral-600 hover:bg-neutral-200"
+        >
+            <span aria-live="polite">{copied ? t('Copied!') : t('Copy link')}</span>
+        </button>
     );
 }
 
@@ -78,20 +105,25 @@ export default function Challenges({ yourTurn = [], pending = [], completed = []
                     <ChallengeGroup
                         title={t('Your turn')}
                         items={yourTurn}
-                        badge={() => (
-                            <span className="shrink-0 rounded-full bg-brand px-3 py-1 text-xs font-semibold text-white">
+                        badge={(item) => (
+                            <Link
+                                as="button"
+                                method="post"
+                                href={route('challenges.play', item.id)}
+                                className="min-h-9 shrink-0 rounded-full bg-brand px-4 py-1.5 text-xs font-semibold text-white hover:bg-brand-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                            >
                                 {t('Play now')}
-                            </span>
+                            </Link>
                         )}
                     />
                     <ChallengeGroup
                         title={t('Pending')}
                         items={pending}
-                        badge={() => (
+                        badge={(item) => (item.share_url ? <CopyLinkButton url={item.share_url} /> : (
                             <span className="shrink-0 rounded-full bg-neutral-100 px-3 py-1 text-xs font-medium text-neutral-500">
                                 {t('Waiting on them')}
                             </span>
-                        )}
+                        ))}
                     />
                     <ChallengeGroup
                         title={t('Completed')}

@@ -126,7 +126,7 @@ export function playAnswerFeedback(correct, { sound_effects: soundEffects, hapti
 
 // ---- Timezone -------------------------------------------------------------
 
-function xsrfToken() {
+export function xsrfToken() {
     const match = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/);
 
     return match ? decodeURIComponent(match[1]) : '';

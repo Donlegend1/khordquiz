@@ -50,7 +50,7 @@ class ChallengeController extends Controller
 
         return response()->json([
             'message' => 'Challenge created.',
-            'share_url' => url('/c/'.$challenge->id),
+            'share_url' => $challenge->shareUrl(),
             'challenge' => $challenge->load('results')->toApi() + ['quiz' => $quiz],
         ], 201);
     }
@@ -120,12 +120,6 @@ class ChallengeController extends Controller
 
     private function displayName(User $user): string
     {
-        if ($user->first_name) {
-            $last = $user->last_name ? ' '.mb_substr($user->last_name, 0, 1).'.' : '';
-
-            return $user->first_name.$last;
-        }
-
-        return $user->name;
+        return Challenge::displayNameFor($user);
     }
 }

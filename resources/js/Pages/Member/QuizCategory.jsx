@@ -3,6 +3,7 @@ import VideoEmbed from '@/Components/Quiz/VideoEmbed';
 import { shuffled, reshuffleAvoiding } from '@/lib/referenceAudio';
 import InstrumentIcon, { FAMILY_INSTRUMENTS } from '@/Components/Quiz/InstrumentIcon';
 import instrumentIcons from '@/data/instrumentIcons.json';
+import illustratedGuides from '@/data/illustratedGuides.json';
 import QuizGuide, { hasQuizGuide } from '@/Components/Quiz/QuizGuide';
 import AudioStimulus from '@/Components/Quiz/AudioStimulus';
 import AppShell from '@/Layouts/AppShell';
@@ -772,6 +773,7 @@ function DetailPane({ quiz, standalone = false }) {
     const [sound, setSound] = useState(resolveInitialSound(defaultInstrument, quiz?.sounds, quiz?.availableSounds));
     const [blockedNotice, setBlockedNotice] = useState(false);
     const [audioModalOpen, setAudioModalOpen] = useState(false);
+    const hasKeyFindingGuide = ['Find the Key #1', 'Find the Key #2'].includes(quiz?.title);
 
     useEffect(() => {
         setSound(resolveInitialSound(defaultInstrument, quiz?.sounds, quiz?.availableSounds));
@@ -999,6 +1001,7 @@ export default function QuizCategory({ category, categorySlug, selectedSlug, qui
     const t = useTrans();
     const hasIllustratedGuide = quizzes.some((quiz) => hasQuizGuide(quiz));
     const selected = quizzes.find((quiz) => quiz.slug === selectedSlug) ?? quizzes[0] ?? null;
+    const illustratedGuide = illustratedGuides[category] ?? null;
     const guideLink = illustratedGuide && (
         <Link href={route('quiz.illustrated-guide', { slug: illustratedGuide.slug, quiz: selectedSlug ?? undefined })} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-900 transition-colors hover:border-neutral-400 hover:bg-neutral-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand [.dark_&]:!border-white/20 [.dark_&]:!bg-[#202024] [.dark_&]:!text-white [.dark_&]:hover:!bg-[#303036]">
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 shrink-0 text-brand [.dark_&]:text-rose-300">
