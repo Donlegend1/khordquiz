@@ -165,7 +165,7 @@ class BillingController extends Controller
         }
 
         // Fresh signups continue to the one-time profile setup step.
-        if ($request->user()->avatar === null) {
+        if (! $request->user()->hasCompletedProfileSetup()) {
             return redirect()->route('profile-setup.edit');
         }
 

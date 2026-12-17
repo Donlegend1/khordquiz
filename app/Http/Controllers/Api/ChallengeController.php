@@ -105,24 +105,15 @@ class ChallengeController extends Controller
     {
         $payload = $challenge->toApi();
         $quiz = MobileCatalog::find($challenge->slug);
-        $youScore = $challenge->mine ? $challenge->from_score : ($challenge->results->first()->score ?? null);
-        $opponent = $challenge->mine ? $challenge->results->first() : null;
-        $theirScore = $challenge->mine ? $opponent?->score : $challenge->from_score;
-
-        $status = 'waiting';
-        if (! $challenge->mine && $challenge->results->isEmpty()) {
-            $status = 'your-turn';
-        } elseif ($youScore !== null && $theirScore !== null) {
-            $status = $youScore > $theirScore ? 'won' : ($youScore < $theirScore ? 'lost' : 'draw');
-        }
+        $outcome = $challenge->outcome();
 
         return $payload + [
             'quiz' => $quiz,
-            'status' => $challenge->mine && $challenge->results->count() > 1 ? 'played' : $status,
+            'status' => $outcome['status'],
             'you' => [
                 'name' => $this->displayName($user),
                 'avatar' => $user->avatar,
-                'score' => $youScore ?? 0,
+                'score' => $outcome['you'] ?? 0,
             ],
         ];
     }

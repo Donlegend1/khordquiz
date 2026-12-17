@@ -82,6 +82,22 @@ html.dark .bg-neutral-900 { background-color: #232326; }
 html.dark .bg-white\/90, html.dark .bg-white\/95, html.dark .bg-white\/80 { background-color: rgb(24 24 26 / 0.92); }
 
 /* Text */
+html.dark .brand-wordmark { color: #fff; }
+
+/* Highlights: the brand red accent (links, active nav, selected states) turns white.
+   Solid brand buttons keep their red fill; the logo's "Quiz" stays red. */
+html.dark .text-brand, html.dark .hover\:text-brand:hover, html.dark .group:hover .group-hover\:text-brand { color: #fff; }
+html.dark .hover\:text-brand-dark:hover { color: rgb(255 255 255 / 0.8); }
+html.dark .text-brand\/40 { color: rgb(255 255 255 / 0.4); }
+html.dark .brand-wordmark-accent { color: theme('colors.brand.DEFAULT'); }
+html.dark .bg-brand\/5, html.dark .hover\:bg-brand\/5:hover, html.dark .bg-brand\/\[0\.03\], html.dark .hover\:bg-brand\/\[0\.03\]:hover,
+html.dark .hover\:bg-brand\/\[0\.04\]:hover, html.dark .bg-brand\/\[0\.06\], html.dark .bg-brand\/\[0\.08\] { background-color: rgb(255 255 255 / 0.06); }
+html.dark .bg-brand\/10, html.dark .hover\:bg-brand\/15:hover { background-color: rgb(255 255 255 / 0.12); }
+html.dark .border-brand, html.dark .focus\:border-brand:focus { border-color: #fff; }
+html.dark .border-brand\/15, html.dark .hover\:border-brand\/15:hover, html.dark .hover\:border-brand\/20:hover, html.dark .border-brand\/25 { border-color: rgb(255 255 255 / 0.2); }
+html.dark .border-brand\/30, html.dark .border-brand\/40, html.dark .border-brand\/50, html.dark .border-brand\/60 { border-color: rgb(255 255 255 / 0.45); }
+html.dark .ring-brand, html.dark .focus\:ring-brand:focus, html.dark .ring-brand\/70 { --tw-ring-color: #fff; }
+html.dark .ring-brand\/10, html.dark .ring-brand\/20, html.dark .focus\:ring-brand\/20:focus, html.dark .focus\:ring-brand\/30:focus { --tw-ring-color: rgb(255 255 255 / 0.25); }
 html.dark .text-neutral-900, html.dark .hover\:text-neutral-900:hover { color: #f4f4f5; }
 html.dark .text-neutral-800 { color: #e4e4e7; }
 html.dark .text-neutral-700, html.dark .hover\:text-neutral-700:hover, html.dark .group:hover .group-hover\:text-neutral-700 { color: #d4d4d8; }

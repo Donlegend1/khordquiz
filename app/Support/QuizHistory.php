@@ -118,6 +118,30 @@ class QuizHistory
             ->where('answered_at', '<', $day->copy()->startOfDay()->addDay())->count();
     }
 
+    /**
+     * The member's most-confused answer pairs: every wrong pick, grouped by
+     * what they picked and what the answer really was, most frequent first.
+     *
+     * @return list<array{picked: string, answer: string, count: int}>
+     */
+    public static function confusedPairs(User $user, ?int $limit = null): array
+    {
+        return QuizAnswer::query()
+            ->where('user_id', $user->id)
+            ->where('correct', false)
+            ->whereNotNull('picked')->where('picked', '!=', '')
+            ->whereNotNull('answer')->where('answer', '!=', '')
+            ->whereColumn('picked', '!=', 'answer')
+            ->select('picked', 'answer')
+            ->selectRaw('count(*) as times')
+            ->groupBy('picked', 'answer')
+            ->orderByDesc('times')->orderBy('answer')->orderBy('picked')
+            ->when($limit, fn ($query) => $query->limit($limit))
+            ->get()
+            ->map(fn (QuizAnswer $row): array => ['picked' => $row->picked, 'answer' => $row->answer, 'count' => (int) $row->times])
+            ->all();
+    }
+
     public static function answeredCount(QuizAttempt $attempt): int
     {
         if ($attempt->status === QuizAttempt::STATUS_COMPLETED) {

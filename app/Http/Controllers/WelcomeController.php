@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Quiz;
+use App\Models\Setting;
 use App\Support\QuizCatalog;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
@@ -35,6 +36,7 @@ class WelcomeController extends Controller
             'canRegister' => Route::has('register'),
             'laravelVersion' => Application::VERSION,
             'phpVersion' => PHP_VERSION,
+            'appsAvailable' => Setting::appsAvailable(),
             'catalog' => [
                 'paths' => $paths,
                 'totals' => ['categories' => $quizzes->pluck('category')->unique()->count(), 'quizzes' => $quizzes->count()],

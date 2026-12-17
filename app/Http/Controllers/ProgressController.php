@@ -30,6 +30,13 @@ class ProgressController extends Controller
         return Inertia::render('Member/AttemptHistory', ['history' => $history]);
     }
 
+    public function mistakes(Request $request): Response
+    {
+        return Inertia::render('Member/Mistakes', [
+            'confusions' => QuizHistory::confusedPairs($request->user(), 20),
+        ]);
+    }
+
     public function forYou(Request $request): Response
     {
         // One merged, deduplicated view of completed attempts + archived
@@ -146,6 +153,7 @@ class ProgressController extends Controller
             'needsWork' => $needsWork->map(fn ($entry) => $this->rankedQuizPayload($entry)),
             'strongest' => $strongest->map(fn ($entry) => $this->rankedQuizPayload($entry)),
             'week' => $week,
+            'confusions' => QuizHistory::confusedPairs($user, 3),
             // The in-progress attempt (if any) already has its own "Continue
             // where you left off" card above, so this is completed only.
             'recentQuizzes' => $completedAttempts
