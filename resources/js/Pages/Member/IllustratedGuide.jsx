@@ -1,6 +1,5 @@
 import AppShell from '@/Layouts/AppShell';
 import QuizGuide, { hasQuizGuide } from '@/Components/Quiz/QuizGuide';
-import { QuizVideoContext } from '@/Components/Quiz/QuizQuickGuide';
 import { Head, Link } from '@inertiajs/react';
 import { useTrans } from '@/lib/i18n';
 
@@ -61,9 +60,7 @@ export default function IllustratedGuide({ category, categorySlug, quizzes }) {
                                     {t('Start Quiz')}
                                 </Link>
                             </div>
-                            <QuizVideoContext.Provider value={quiz.video_embed}>
-                                <QuizGuide quiz={quiz} />
-                            </QuizVideoContext.Provider>
+                            <QuizGuide quiz={quiz} />
                         </section>
                     ))}
                 </div>

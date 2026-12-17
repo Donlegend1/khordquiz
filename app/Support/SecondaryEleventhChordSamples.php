@@ -35,6 +35,13 @@ class SecondaryEleventhChordSamples extends EleventhDegreeChordSamples
         $path = $variants->firstWhere('sound', 'Piano')?->audio_path
             ?? $variants->first()?->audio_path ?? $question->audio_path;
 
-        return $path ? self::resolve($path, $slug) : null;
+        if (! $path) {
+            return null;
+        }
+
+        // General also reuses Level 6 voicings from the primary category.
+        return str_starts_with($path, 'eleventh-degree-chords/')
+            ? EleventhDegreeChordSamples::resolve($path, $slug)
+            : self::resolve($path, $slug);
     }
 }

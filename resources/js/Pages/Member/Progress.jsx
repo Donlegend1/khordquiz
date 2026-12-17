@@ -173,7 +173,6 @@ export default function Progress({
     needsWork,
     strongest,
     week,
-    confusions = [],
     recentQuizzes,
 }) {
     const t = useTrans();
@@ -294,17 +293,14 @@ export default function Progress({
                 </section>
             </div>
 
-            <section className="mt-6 rounded-2xl border border-black/5 bg-white p-5 sm:p-6">
-                <div className="flex items-baseline justify-between">
-                    <h2 className="text-lg font-semibold">{t('Most confused')}</h2>
-                    <Link href={route('mistakes')} className="text-sm font-semibold text-brand hover:text-brand-dark">
-                        {t('See all')}
-                    </Link>
-                </div>
-
-                {confusions.length === 0 && (
-                    <p className="mt-3 text-sm text-neutral-500">{t('Finish a few quizzes and the pairs you keep mixing up will show up here.')}</p>
-                )}
+            {confusions.length > 0 && (
+                <section className="mt-6 rounded-2xl border border-black/5 bg-white p-5 sm:p-6">
+                    <div className="flex items-baseline justify-between">
+                        <h2 className="text-lg font-semibold">{t('Most confused')}</h2>
+                        <Link href={route('mistakes')} className="text-sm font-semibold text-brand hover:text-brand-dark">
+                            {t('See all')}
+                        </Link>
+                    </div>
 
                     <ul className="mt-3 space-y-2.5">
                         {confusions.map((item) => (

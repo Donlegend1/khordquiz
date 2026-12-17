@@ -785,6 +785,7 @@ function DetailPane({ quiz, standalone = false }) {
         );
     }
 
+    const hasKeyFindingGuide = ['Find the Key #1', 'Find the Key #2'].includes(quiz.title);
     const resuming = quiz.status === 'in_progress';
     const completed = quiz.status === 'completed';
     // Cheap on purpose: whether this quiz has any reference pool at all, not
@@ -990,8 +991,8 @@ export default function QuizCategory({ category, categorySlug, selectedSlug, qui
     const t = useTrans();
     const hasIllustratedGuide = quizzes.some((quiz) => hasQuizGuide(quiz));
     const selected = quizzes.find((quiz) => quiz.slug === selectedSlug) ?? quizzes[0] ?? null;
-    const guideLink = illustratedGuide && (
-        <Link href={route('quiz.illustrated-guide', { slug: illustratedGuide.slug, quiz: selectedSlug ?? undefined })} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-900 transition-colors hover:border-neutral-400 hover:bg-neutral-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand [.dark_&]:!border-white/20 [.dark_&]:!bg-[#202024] [.dark_&]:!text-white [.dark_&]:hover:!bg-[#303036]">
+    const guideLink = hasIllustratedGuide && (
+        <Link href={route('quiz.guide', { category: categorySlug })} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-900 transition-colors hover:border-neutral-400 hover:bg-neutral-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand [.dark_&]:!border-white/20 [.dark_&]:!bg-[#202024] [.dark_&]:!text-white [.dark_&]:hover:!bg-[#303036]">
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 shrink-0 text-brand [.dark_&]:text-rose-300">
                 <path d="M14 3H6a1 1 0 00-1 1v16a1 1 0 001 1h12a1 1 0 001-1V8z" />
                 <path d="M14 3v5h5M8 12h8M8 16h6" />
@@ -1007,17 +1008,7 @@ export default function QuizCategory({ category, categorySlug, selectedSlug, qui
             intro={t('Choose a quiz')}
             headerClassName={selectedSlug ? 'hidden xl:flex' : 'flex'}
             breadcrumbTitle={selectedSlug ? t(selected?.title) : t(category)}
-            action={hasIllustratedGuide && (
-                <div className="w-full lg:w-auto lg:self-center">
-                    <Link href={route('quiz.guide', { category: categorySlug })} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-700 transition-colors hover:border-neutral-400 hover:text-neutral-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
-                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 shrink-0">
-                            <path d="M14 3H6a1 1 0 00-1 1v16a1 1 0 001 1h12a1 1 0 001-1V8z" />
-                            <path d="M14 3v5h5M8 12h8M8 16h6" />
-                        </svg>
-                        {t('View illustrated guide')}
-                    </Link>
-                </div>
-            )}
+            action={guideLink && <div className="w-full lg:w-auto lg:self-center">{guideLink}</div>}
         >
             <Head title={selected ? `${t(selected.title)} · ${t(category)}` : t(category)} />
 

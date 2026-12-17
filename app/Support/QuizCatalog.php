@@ -252,23 +252,19 @@ class QuizCatalog
             return $soundsByQuiz[$title];
         }
 
-        // Basic Triads and Add 9 got Trombone, Saxophone (Brass) and Celesta,
-        // Vibraphone (Percussion) recorded first — Marimba was already in
-        // $chordInstruments. Other chord categories don't have this audio
-        // yet, so they keep the shared $chordInstruments list until each
-        // gets the same build.
-        $fullBrassPercussionInstruments = [...$chordInstruments, 'Saxophone', 'Trombone', 'Celesta', 'Vibraphone'];
+        // These chord families can also mix question audio from the guitar note banks.
+        $expandedChordInstruments = [...$chordInstruments, 'Electric Guitar', 'Harpejji', 'Saxophone', 'Trombone', 'Celesta', 'Vibraphone'];
 
         $instrumentsByCategory = [
-            'Basic Triads' => $fullBrassPercussionInstruments,
-            'Add 9' => $fullBrassPercussionInstruments,
-            '7th Degree Chords' => $fullBrassPercussionInstruments,
-            'Secondary 7th Chords' => $fullBrassPercussionInstruments,
-            '9th Degree Chords' => $fullBrassPercussionInstruments,
-            'Secondary 9th Chords' => $fullBrassPercussionInstruments,
-            '11th Degree Chords' => $fullBrassPercussionInstruments,
-            'Secondary 11th Chords' => $fullBrassPercussionInstruments,
-            '13th Degree Chords' => $fullBrassPercussionInstruments,
+            'Basic Triads' => $expandedChordInstruments,
+            'Add 9' => $expandedChordInstruments,
+            '7th Degree Chords' => $expandedChordInstruments,
+            'Secondary 7th Chords' => $expandedChordInstruments,
+            '9th Degree Chords' => $expandedChordInstruments,
+            'Secondary 9th Chords' => $expandedChordInstruments,
+            '11th Degree Chords' => $expandedChordInstruments,
+            'Secondary 11th Chords' => $expandedChordInstruments,
+            '13th Degree Chords' => $expandedChordInstruments,
             'Chord Tone Recognition' => array_values(array_diff(self::allInstruments(), ['Bass Guitar', 'Upright Bass', 'Tuba'])),
             'Major Chord Extensions' => $chordInstruments,
             'Minor Chord Extensions' => $chordInstruments,
