@@ -815,6 +815,40 @@ class QuizController extends Controller
     }
 
     /**
+     * Turns a past run from the member's attempt history into a challenge link,
+     * replaying the questions and reference notes saved with that run. Sending
+     * again for the same run reuses its link.
+     */
+    public function sendHistoryChallenge(Request $request, QuizSession $quizSession): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($quizSession->user_id === $user->id, 404);
+        $quiz = Quiz::where('slug', $quizSession->slug)->firstOrFail();
+
+        if (! $this->sentChallengeForSession($quizSession, $quiz)) {
+            $records = $quizSession->review_answers ?? [];
+            $referenceNotes = array_column($records, 'reference_note');
+
+            Challenge::query()->create([
+                'user_id' => $user->id,
+                'mine' => true,
+                'slug' => $quiz->slug,
+                'quiz_id' => $quiz->id,
+                'total' => $quizSession->total,
+                'question_sequence' => $this->sessionQuestionSequence($quizSession),
+                'reference_note_sequence' => array_filter($referenceNotes) === [] ? null : $referenceNotes,
+                'sound' => $quizSession->sound,
+                'from_name' => Challenge::displayNameFor($user),
+                'from_avatar' => $user->avatar,
+                'from_score' => $quizSession->correct,
+                'sent_at' => now(),
+            ]);
+        }
+
+        return redirect()->route('quiz.history-review', $quizSession);
+    }
+
+    /**
      * Starts a received challenge: the sender's exact questions in their order,
      * replacing whatever run the member had on this quiz.
      */
@@ -885,6 +919,35 @@ class QuizController extends Controller
             ->where('sent_at', '>=', $attempt->completed_at)
             ->latest('id')
             ->first();
+    }
+
+    /** The challenge the member already sent from this archived run, if any. */
+    private function sentChallengeForSession(QuizSession $quizSession, Quiz $quiz): ?Challenge
+    {
+        $sequence = $this->sessionQuestionSequence($quizSession);
+
+        return Challenge::query()
+            ->where('user_id', $quizSession->user_id)
+            ->where('quiz_id', $quiz->id)
+            ->where('mine', true)
+            ->where('from_score', $quizSession->correct)
+            ->where('sent_at', '>=', $quizSession->played_at)
+            ->latest('id')
+            ->get()
+            ->first(fn (Challenge $challenge) => ($challenge->question_sequence ?? []) === $sequence);
+    }
+
+    /**
+     * The question ids of an archived run, in the order they were played.
+     *
+     * @return list<int>
+     */
+    private function sessionQuestionSequence(QuizSession $quizSession): array
+    {
+        return array_values(array_filter(array_map(
+            fn (array $record) => isset($record['question_id']) ? (int) $record['question_id'] : null,
+            $quizSession->review_answers ?? [],
+        )));
     }
 
     /**
@@ -1040,6 +1103,7 @@ class QuizController extends Controller
                 'percent' => (int) round($quizSession->correct / max(1, $quizSession->total) * 100)],
             'review' => $records, 'initial_review' => true,
             'history_session_id' => $quizSession->id,
+            'challenge_url' => $this->sentChallengeForSession($quizSession, $quiz)?->shareUrl(),
             'review_keyboard_audio' => $this->reviewKeyboardAudio($request, $quiz, $quizSession->sound),
             'history_notice' => empty($records) ? __('This older result was saved without individual answers. You can practise the quiz again to get a new answer review.') : null,
         ]);

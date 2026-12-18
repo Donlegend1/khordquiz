@@ -84,6 +84,7 @@ Route::middleware(['auth', 'verified', 'profile-setup'])->group(function () {
         Route::post('/challenges/{challenge}/play', [QuizController::class, 'playChallenge'])->name('challenges.play');
     });
     Route::post('/quiz/play/{quiz:slug}/challenge', [QuizController::class, 'sendChallenge'])->name('quiz.challenge');
+    Route::post('/quiz/history/{quizSession}/challenge', [QuizController::class, 'sendHistoryChallenge'])->name('quiz.history-challenge');
     // The link members share; signing in first brings the friend back here.
     Route::get('/c/{token}', [ChallengeController::class, 'accept'])->where('token', '[A-Za-z0-9]+')->name('challenges.accept');
     Route::post('/quiz/play/{quiz:slug}/cancel', [QuizController::class, 'cancel'])->name('quiz.cancel');

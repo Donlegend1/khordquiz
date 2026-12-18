@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Challenge;
 use App\Models\Quiz;
 use App\Models\QuizAttempt;
+use App\Models\QuizSession;
 use App\Models\User;
 use App\Notifications\ChallengeFinished;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -60,6 +61,26 @@ class ChallengeFlowTest extends TestCase
         $this->assertSame('Ada L.', $challenge->from_name);
         $props = $this->get(route('quiz.results', $quiz))->viewData('page')['props'];
         $this->assertSame($challenge->shareUrl(), $props['challenge_url']);
+    }
+
+    public function test_a_challenge_can_be_sent_from_a_past_run_in_attempt_history(): void
+    {
+        $quiz = $this->quizWithQuestions();
+        $sender = $this->finishedSender($quiz, 1);
+        $session = QuizSession::where('user_id', $sender->id)->sole();
+
+        $this->post(route('quiz.history-challenge', $session))->assertRedirect(route('quiz.history-review', $session));
+        $this->post(route('quiz.history-challenge', $session));
+
+        $challenge = Challenge::sole();
+        $this->assertSame(array_column($session->review_answers, 'question_id'), $challenge->question_sequence);
+        $this->assertSame([1, 3], [$challenge->from_score, $challenge->total]);
+        $props = $this->get(route('quiz.history-review', $session))->viewData('page')['props'];
+        $this->assertSame($challenge->shareUrl(), $props['challenge_url']);
+
+        $this->actingAs(User::factory()->create())
+            ->post(route('quiz.history-challenge', $session))
+            ->assertNotFound();
     }
 
     public function test_a_friend_accepts_plays_the_same_questions_and_both_scores_are_recorded(): void

@@ -190,7 +190,7 @@ async function shareChallenge(url, text) {
     }
 }
 
-function ChallengeShare({ quiz, result, url }) {
+function ChallengeShare({ quiz, result, url, sendUrl }) {
     const t = useTrans();
     const [sending, setSending] = useState(false);
     const [copied, setCopied] = useState(false);
@@ -198,7 +198,7 @@ function ChallengeShare({ quiz, result, url }) {
 
     function send() {
         setSending(true);
-        router.post(route('quiz.challenge', quiz.slug), {}, {
+        router.post(sendUrl, {}, {
             preserveScroll: true,
             onSuccess: (page) => {
                 if (page.props.challenge_url) shareChallenge(page.props.challenge_url, text);
@@ -312,7 +312,7 @@ export default function QuizResults({ quiz, result, review, review_keyboard_audi
                     <Stat label={t('Questions')} value={result.total} />
                 </div>
 
-                {!history_session_id && <div className="mt-4 rounded-2xl border border-black/5 bg-white p-4">
+                <div className="mt-4 rounded-2xl border border-black/5 bg-white p-4">
                     <div className="flex items-center gap-3">
                         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-brand">
                             <PeopleIcon className="h-5 w-5" />
@@ -324,8 +324,13 @@ export default function QuizResults({ quiz, result, review, review_keyboard_audi
                             </p>
                         </div>
                     </div>
-                    <ChallengeShare quiz={quiz} result={result} url={challenge_url} />
-                </div>}
+                    <ChallengeShare
+                        quiz={quiz}
+                        result={result}
+                        url={challenge_url}
+                        sendUrl={history_session_id ? route('quiz.history-challenge', history_session_id) : route('quiz.challenge', quiz.slug)}
+                    />
+                </div>
 
                 {Boolean(review?.length) && (
                     <button type="button" onClick={() => setReviewing(true)} className="mt-6 flex min-h-12 w-full items-center justify-between rounded-xl border border-neutral-300 bg-white px-5 text-sm font-bold text-neutral-900 hover:bg-neutral-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">
