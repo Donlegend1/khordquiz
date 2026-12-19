@@ -30,7 +30,7 @@ const INCLUDED = [
     tk('Personal For You recommendations'),
 ];
 
-export default function Pricing() {
+export default function Pricing({ signupsOpen = true }) {
     const t = useTrans();
 
     return (
@@ -51,7 +51,7 @@ export default function Pricing() {
 
                 <div className="mx-auto mt-12 grid max-w-5xl gap-6 lg:mt-16 lg:grid-cols-3">
                     {PLANS.map((plan) => (
-                        <PlanCard key={plan.id} plan={plan} />
+                        <PlanCard key={plan.id} plan={plan} signupsOpen={signupsOpen} />
                     ))}
                 </div>
 
@@ -71,7 +71,7 @@ export default function Pricing() {
     );
 }
 
-function PlanCard({ plan }) {
+function PlanCard({ plan, signupsOpen }) {
     const t = useTrans();
     const isLifetime = plan.id === 'lifetime';
 
@@ -139,18 +139,29 @@ function PlanCard({ plan }) {
                 )}
             </div>
 
-            <a
-                href={route('signup', { plan: plan.id })}
-                className={`relative mt-6 block rounded-xl py-3 text-center text-sm font-bold transition ${
-                    isLifetime
-                        ? 'bg-amber-400 text-neutral-900 hover:bg-amber-300'
-                        : plan.highlight
-                          ? 'bg-brand text-white hover:bg-brand-dark'
-                          : 'bg-neutral-100 text-neutral-900 hover:bg-neutral-200'
-                }`}
-            >
-                {plan.trial ? t('Start Free Trial') : t('Get Lifetime')}
-            </a>
+            {signupsOpen ? (
+                <a
+                    href={route('signup', { plan: plan.id })}
+                    className={`relative mt-6 block rounded-xl py-3 text-center text-sm font-bold transition ${
+                        isLifetime
+                            ? 'bg-amber-400 text-neutral-900 hover:bg-amber-300'
+                            : plan.highlight
+                              ? 'bg-brand text-white hover:bg-brand-dark'
+                              : 'bg-neutral-100 text-neutral-900 hover:bg-neutral-200'
+                    }`}
+                >
+                    {plan.trial ? t('Start Free Trial') : t('Get Lifetime')}
+                </a>
+            ) : (
+                // Admin → Site settings has sign-ups switched off.
+                <p
+                    className={`relative mt-6 block rounded-xl py-3 text-center text-sm font-bold ${
+                        isLifetime ? 'bg-white/10 text-white/60' : 'bg-neutral-100 text-neutral-500'
+                    }`}
+                >
+                    {t('Sign-ups opening soon')}
+                </p>
+            )}
         </div>
     );
 }

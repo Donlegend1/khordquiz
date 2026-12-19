@@ -11,7 +11,7 @@ const fieldClass = (error) =>
             : 'border-gray-300 focus:border-neutral-900 focus:ring-neutral-900/10'
     }`;
 
-export default function Login({ status, canResetPassword }) {
+export default function Login({ status, canResetPassword, signupsOpen = true }) {
     const t = useTrans();
     const [showPassword, setShowPassword] = useState(false);
     const { data, setData, post, processing, errors, reset } = useForm({
@@ -150,13 +150,15 @@ export default function Login({ status, canResetPassword }) {
                         </button>
                     </form>
 
-                    {/* For visitors without an account yet. */}
-                    <p className="mt-5 text-center text-sm text-neutral-600">
-                        {t('New to KhordQuiz?')}{' '}
-                        <a href={route('signup')} className="font-medium text-brand hover:underline">
-                            {t('Start Free Trial')}
-                        </a>
-                    </p>
+                    {/* For visitors without an account yet — hidden while sign-ups are closed. */}
+                    {signupsOpen && (
+                        <p className="mt-5 text-center text-sm text-neutral-600">
+                            {t('New to KhordQuiz?')}{' '}
+                            <a href={route('signup')} className="font-medium text-brand hover:underline">
+                                {t('Start Free Trial')}
+                            </a>
+                        </p>
+                    )}
                 </div>
             </main>
         </div>

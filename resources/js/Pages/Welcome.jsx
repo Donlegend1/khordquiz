@@ -13,7 +13,7 @@ import SiteLayout from '@/Layouts/SiteLayout';
 import { useTrans } from '@/lib/i18n';
 import { Head } from '@inertiajs/react';
 
-export default function Welcome({ catalog, appsAvailable }) {
+export default function Welcome({ catalog, appsAvailable, signupsOpen }) {
     const t = useTrans();
 
     return (
@@ -26,7 +26,7 @@ export default function Welcome({ catalog, appsAvailable }) {
             <Categories catalog={catalog} />
             <AllInOne />
             <StoreBadges available={appsAvailable} />
-            <Pricing />
+            <Pricing signupsOpen={signupsOpen} />
             <Faqs />
             <Contact />
             <FinalCta />

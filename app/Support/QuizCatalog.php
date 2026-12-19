@@ -252,20 +252,22 @@ class QuizCatalog
             return $soundsByQuiz[$title];
         }
 
-        // These chord families can also mix question audio from the guitar note banks.
-        $expandedChordInstruments = [...$chordInstruments, 'Electric Guitar', 'Harpejji', 'Saxophone', 'Trombone', 'Celesta', 'Vibraphone'];
+        // Every instrument but the bass register: these chords are live-mixed
+        // from each instrument's own note bank, and each question only offers
+        // an instrument whose recorded range covers that chord.
+        $chordInstrumentsWithoutBass = array_values(array_diff(self::allInstruments(), ['Bass Guitar', 'Upright Bass', 'Tuba']));
 
         $instrumentsByCategory = [
-            'Basic Triads' => $expandedChordInstruments,
-            'Add 9' => $expandedChordInstruments,
-            '7th Degree Chords' => $expandedChordInstruments,
-            'Secondary 7th Chords' => $expandedChordInstruments,
-            '9th Degree Chords' => $expandedChordInstruments,
-            'Secondary 9th Chords' => $expandedChordInstruments,
-            '11th Degree Chords' => $expandedChordInstruments,
-            'Secondary 11th Chords' => $expandedChordInstruments,
-            '13th Degree Chords' => $expandedChordInstruments,
-            'Chord Tone Recognition' => array_values(array_diff(self::allInstruments(), ['Bass Guitar', 'Upright Bass', 'Tuba'])),
+            'Basic Triads' => $chordInstrumentsWithoutBass,
+            'Add 9' => $chordInstrumentsWithoutBass,
+            '7th Degree Chords' => $chordInstrumentsWithoutBass,
+            'Secondary 7th Chords' => $chordInstrumentsWithoutBass,
+            '9th Degree Chords' => $chordInstrumentsWithoutBass,
+            'Secondary 9th Chords' => $chordInstrumentsWithoutBass,
+            '11th Degree Chords' => $chordInstrumentsWithoutBass,
+            'Secondary 11th Chords' => $chordInstrumentsWithoutBass,
+            '13th Degree Chords' => $chordInstrumentsWithoutBass,
+            'Chord Tone Recognition' => $chordInstrumentsWithoutBass,
             'Major Chord Extensions' => $chordInstruments,
             'Minor Chord Extensions' => $chordInstruments,
             'Dominant Chord Extensions' => $chordInstruments,

@@ -806,7 +806,12 @@ class QuizController extends Controller
             })
             ->values();
 
+        $guides = json_decode(file_get_contents(resource_path('js/data/illustratedGuides.json')), true);
+        $guide = $guides[$name] ?? null;
+        abort_unless($guide, 404);
+
         return Inertia::render('Member/IllustratedGuide', [
+            'guide' => $guide,
             'category' => $name,
             'categorySlug' => $category,
             'quizzes' => $quizzes,

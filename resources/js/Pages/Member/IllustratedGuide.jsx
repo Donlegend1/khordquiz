@@ -1,70 +1,100 @@
-import AppShell from '@/Layouts/AppShell';
-import QuizGuide, { hasQuizGuide } from '@/Components/Quiz/QuizGuide';
-import { Head, Link } from '@inertiajs/react';
+import { useMemberAppearance } from '@/lib/preferences';
 import { useTrans } from '@/lib/i18n';
+import { Head, Link } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
+import './illustratedGuide.css';
 
-// A category's illustrated guide as a page: every quiz's quick guide in catalog
-// order, built from the same (translated) guide components as the quiz preview,
-// so it follows the member's language.
-export default function IllustratedGuide({ category, categorySlug, quizzes }) {
+const guideSources = import.meta.glob('../../../../docs/guides/*.html', {
+    query: '?raw',
+    import: 'default',
+});
+
+function readSections(source, sectionLabel) {
+    const doc = new DOMParser().parseFromString(source, 'text/html');
+    const chapters = [...doc.querySelectorAll('body > article.page')];
+    return chapters.map((chapter, index) => {
+        chapter.querySelector(':scope > header')?.remove();
+        chapter.querySelector(':scope > footer')?.remove();
+        chapter.querySelectorAll('p.eyebrow').forEach((label) => {
+            label.textContent = label.textContent.replace(/^\d+\s*\/\s*/, '');
+        });
+
+        if (index > 0) {
+            chapter.querySelectorAll('h1').forEach((heading) => {
+                const subheading = doc.createElement('h2');
+                subheading.textContent = heading.textContent;
+                heading.replaceWith(subheading);
+            });
+        }
+
+        chapter.querySelectorAll('td, .index-row small').forEach((cell) => {
+            const page = cell.textContent.trim().match(/^page\s+(\d+)$/i);
+            if (!page || Number(page[1]) > chapters.length) return;
+
+            const link = doc.createElement('a');
+            link.href = `#guide-section-${page[1]}`;
+            link.className = 'guide-section-link';
+            link.textContent = sectionLabel;
+            const destination = chapters[Number(page[1]) - 1]?.querySelector('h1, h2')?.textContent;
+            if (destination) link.setAttribute('aria-label', `${sectionLabel} ${destination}`);
+            cell.classList.add('guide-section-cell');
+            cell.replaceChildren(link);
+        });
+
+        return chapter.querySelector(':scope > main')?.innerHTML ?? chapter.innerHTML;
+    });
+}
+
+export default function IllustratedGuide({ guide, quiz }) {
     const t = useTrans();
-    const guided = quizzes.filter((quiz) => hasQuizGuide(quiz));
+    useMemberAppearance();
+    const { slug, title } = guide;
+    const backUrl = route('quiz.category', { category: slug, quiz });
+    const pageLabel = t('Illustrated guide');
+    const sectionLabel = t('View');
+    const [content, setContent] = useState(null);
+    const current = content?.slug === slug ? content : null;
+
+    useEffect(() => {
+        let disposed = false;
+        const load = guideSources[`../../../../docs/guides/${slug}.html`];
+        if (!load) {
+            setContent({ slug, sections: [] });
+            return;
+        }
+        load()
+            .then((source) => {
+                if (!disposed) setContent({ slug, sections: readSections(source, sectionLabel) });
+            })
+            .catch(() => {
+                if (!disposed) setContent({ slug, sections: [] });
+            });
+        return () => { disposed = true; };
+    }, [slug, sectionLabel]);
 
     return (
-        <AppShell
-            eyebrow={t('Illustrated guide')}
-            title={t(category)}
-            intro={t('Step-by-step guides for every quiz in this category.')}
-            breadcrumbTitle={t('Illustrated guide')}
-            action={
-                <Link
-                    href={route('quiz.category', { category: categorySlug })}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-700 transition-colors hover:border-neutral-400 hover:text-neutral-900"
-                >
-                    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4">
-                        <path d="M12.5 15l-5-5 5-5" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                    {t('Choose a quiz')}
-                </Link>
-            }
-        >
-            <Head title={`${t('Illustrated guide')} · ${t(category)}`} />
-
-            <div className="grid gap-8 lg:grid-cols-[220px_minmax(0,1fr)]">
-                <nav aria-label={t('Contents')} className="lg:sticky lg:top-6 lg:self-start">
-                    <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-neutral-400">{t('Contents')}</p>
-                    <ol className="mt-3 space-y-1">
-                        {guided.map((quiz, index) => (
-                            <li key={quiz.slug}>
-                                <a
-                                    href={`#${quiz.slug}`}
-                                    className="flex gap-2 rounded-lg px-2 py-1.5 text-sm text-neutral-600 transition-colors hover:bg-white hover:text-neutral-900"
-                                >
-                                    <span className="w-5 shrink-0 text-right tabular-nums text-neutral-400">{index + 1}</span>
-                                    {t(quiz.title)}
-                                </a>
-                            </li>
-                        ))}
-                    </ol>
-                </nav>
-
-                <div className="min-w-0 space-y-10">
-                    {guided.map((quiz) => (
-                        <section key={quiz.slug} id={quiz.slug} aria-labelledby={`${quiz.slug}-title`} className="scroll-mt-20">
-                            <div className="flex flex-wrap items-center justify-between gap-3">
-                                <h2 id={`${quiz.slug}-title`} className="text-2xl font-bold tracking-tight text-neutral-900">{t(quiz.title)}</h2>
-                                <Link
-                                    href={route('quiz.category', { category: categorySlug, quiz: quiz.slug })}
-                                    className="rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-dark"
-                                >
-                                    {t('Start Quiz')}
-                                </Link>
-                            </div>
-                            <QuizGuide quiz={quiz} />
-                        </section>
-                    ))}
+        <main className="illustrated-guide">
+            <Head title={`${t(title)} · ${pageLabel}`} />
+            <header className="illustrated-guide-bar">
+                <div className="illustrated-guide-bar-inner">
+                    <span>{pageLabel}</span>
+                    <Link href={backUrl} className="illustrated-guide-back" aria-label={t('Close illustrated guide')}>
+                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4"><path d="m6 6 12 12M18 6 6 18" strokeLinecap="round" /></svg>
+                        {t('Close')}
+                    </Link>
                 </div>
+            </header>
+            <div className="illustrated-guide-content">
+                {!current ? (
+                    <p role="status">{t('Loading guide…')}</p>
+                ) : current.sections.length ? (
+                    current.sections.map((html, index) => (
+                        <article key={index} id={`guide-section-${index + 1}`} dangerouslySetInnerHTML={{ __html: html }} />
+                    ))
+                ) : (
+                    <p role="status">{t('This guide could not be loaded.')}</p>
+                )}
             </div>
-        </AppShell>
+        </main>
     );
 }

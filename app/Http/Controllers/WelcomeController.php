@@ -37,6 +37,7 @@ class WelcomeController extends Controller
             'laravelVersion' => Application::VERSION,
             'phpVersion' => PHP_VERSION,
             'appsAvailable' => Setting::appsAvailable(),
+            'signupsOpen' => Setting::signupsOpen(),
             'catalog' => [
                 'paths' => $paths,
                 'totals' => ['categories' => $quizzes->pluck('category')->unique()->count(), 'quizzes' => $quizzes->count()],
