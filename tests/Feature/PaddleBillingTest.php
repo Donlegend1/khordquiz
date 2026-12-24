@@ -298,29 +298,16 @@ class PaddleBillingTest extends TestCase
         $this->assertSame('$1.00', SubscriptionPayment::query()->sole()->amount);
     }
 
-    public function test_local_always_uses_the_paddle_sandbox(): void
-    {
-        config(['services.paddle.environment' => 'production']);
-        $this->app['env'] = 'local';
-        $this->withoutMiddleware(PreventRequestForgery::class);
-        $user = User::factory()->create();
-
-        $this->actingAs($user)->post(route('billing.checkout', 'lifetime'))
-            ->assertRedirect(route('billing.pay', ['transaction' => 'txn_new']));
-        Http::assertSent(fn (Request $request) => $request->url() === self::API.'/transactions');
-
-        $this->actingAs($user)->get(route('billing.pay', ['transaction' => 'txn_new']))
-            ->assertInertia(fn (Assert $page) => $page->where('sandbox', true));
-    }
-
     public function test_production_uses_the_live_keys_and_everything_else_the_sandbox_keys(): void
     {
-        $paddleConfig = function (string $appEnv): array {
+        $paddleConfig = function (string $appEnv, array $extra = []): array {
             $vars = [
                 'APP_ENV' => $appEnv,
                 'PADDLE_SANDBOX_API_KEY' => 'pdl_sdbx_apikey_x', 'PADDLE_SANDBOX_PRICE_MONTHLY' => 'pri_sandbox_monthly',
                 'PADDLE_LIVE_API_KEY' => 'pdl_live_apikey_x', 'PADDLE_LIVE_PRICE_MONTHLY' => 'pri_live_monthly',
+                'PADDLE_LOCAL_LIVE' => 'false', 'PADDLE_LOCAL_TEST_PRICE' => '',
             ];
+            $vars = array_merge($vars, $extra);
             $saved = array_map(fn (string $name) => $_SERVER[$name] ?? null, array_combine(array_keys($vars), array_keys($vars)));
 
             try {
@@ -345,6 +332,13 @@ class PaddleBillingTest extends TestCase
 
         $local = $paddleConfig('local');
         $this->assertSame(['sandbox', 'pdl_sdbx_apikey_x', 'pri_sandbox_monthly'], [$local['environment'], $local['api_key'], $local['prices']['monthly']]);
+        $this->assertNull($local['local_test_price']);
+
+        // The local real-money test: live keys, but only with the $1 test price.
+        $localLive = $paddleConfig('local', ['PADDLE_LOCAL_LIVE' => 'true', 'PADDLE_LOCAL_TEST_PRICE' => 'pri_test_dollar']);
+        $this->assertSame(['production', 'pdl_live_apikey_x', 'pri_test_dollar'], [$localLive['environment'], $localLive['api_key'], $localLive['local_test_price']]);
+
+        $this->assertSame('sandbox', $paddleConfig('local', ['PADDLE_LOCAL_LIVE' => 'true'])['environment'], 'Never live locally without the test price.');
     }
 
     public function test_paddle_can_reach_the_webhook_without_a_csrf_token(): void

@@ -54,8 +54,13 @@ return [
     // PADDLE_SANDBOX_* (no real card is ever charged). Sandbox API keys start
     // pdl_sdbx_ and client tokens test_; live ones pdl_live_ and live_.
     // Production still falls back to the older unprefixed PADDLE_* names.
+    //
+    // To try a real payment locally, set PADDLE_LOCAL_LIVE=true: local then uses
+    // the live keys, but only together with PADDLE_LOCAL_TEST_PRICE (a cheap live
+    // price every plan checks out with), never the real plan prices.
     'paddle' => (function (): array {
-        $live = env('APP_ENV') === 'production';
+        $localLive = env('APP_ENV') === 'local' && env('PADDLE_LOCAL_LIVE', false) && filled(env('PADDLE_LOCAL_TEST_PRICE'));
+        $live = env('APP_ENV') === 'production' || $localLive;
         $value = fn (string $name) => $live
             ? env("PADDLE_LIVE_{$name}", env("PADDLE_{$name}"))
             : env("PADDLE_SANDBOX_{$name}");
@@ -70,11 +75,10 @@ return [
                 'yearly' => $value('PRICE_YEARLY'),
                 'lifetime' => $value('PRICE_LIFETIME'),
             ],
-            // Optional, only when APP_ENV=local: every plan checks out with this
-            // one-time sandbox price instead. The plan the member picked is still
-            // tracked (via the transaction's custom_data). Leave it empty to test
-            // the real trial and renewal flow with the sandbox plan prices.
-            'local_test_price' => env('PADDLE_LOCAL_TEST_PRICE'),
+            // Only with PADDLE_LOCAL_LIVE: every plan checks out with this live
+            // test price instead. The plan the member picked is still tracked
+            // (via the transaction's custom_data).
+            'local_test_price' => $localLive ? env('PADDLE_LOCAL_TEST_PRICE') : null,
         ];
     })(),
 

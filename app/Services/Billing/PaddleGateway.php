@@ -25,12 +25,12 @@ class PaddleGateway
     }
 
     /**
-     * Only APP_ENV=production takes live payments (see config/services.php);
-     * local development is always the sandbox.
+     * Live payments only in production, or locally with PADDLE_LOCAL_LIVE and
+     * the $1 test price (see config/services.php); otherwise the sandbox.
      */
     public function isSandbox(): bool
     {
-        return app()->environment('local') || config('services.paddle.environment') !== 'production';
+        return config('services.paddle.environment') !== 'production';
     }
 
     /**
