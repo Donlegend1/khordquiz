@@ -107,6 +107,12 @@ class BillingController extends Controller
     // sent to the pay page, where Paddle.js opens the overlay checkout for it.
     private function startPaddleCheckout(User $user, string $plan): RedirectResponse
     {
+        // Reached straight from signup too, where the account already exists:
+        // land on the plans page with the reason rather than an error page.
+        if (($problem = $this->paddleCredentialProblem()) !== null) {
+            return redirect()->route('subscription')->withErrors(['billing' => $problem]);
+        }
+
         $subscription = Subscription::forUser($user);
 
         if (! $subscription->paddle_customer_id) {
@@ -330,6 +336,27 @@ class BillingController extends Controller
         if (! $this->paddle->isConfigured() && ! $this->stripe->isConfigured()) {
             throw ValidationException::withMessages(['billing' => __('Payments aren\'t available right now. Please try again later.')]);
         }
+
+        // Live keys with the sandbox (e.g. a local .env copied from production):
+        // every Paddle call would fail, so say why instead of erroring later.
+        if ($this->paddle->isConfigured() && ($problem = $this->paddleCredentialProblem()) !== null) {
+            throw ValidationException::withMessages(['billing' => $problem]);
+        }
+    }
+
+    // Logs a Paddle credential mismatch and returns what to show the member:
+    // the details locally, the usual "not available" message anywhere else.
+    private function paddleCredentialProblem(): ?string
+    {
+        $problem = $this->paddle->credentialProblem();
+
+        if ($problem === null) {
+            return null;
+        }
+
+        Log::error($problem);
+
+        return app()->environment('local') ? $problem : __('Payments aren\'t available right now. Please try again later.');
     }
 
     private function backWithError(string $message): RedirectResponse

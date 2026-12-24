@@ -24,9 +24,35 @@ class PaddleGateway
         return filled(config('services.paddle.api_key')) && filled(config('services.paddle.client_token'));
     }
 
+    /**
+     * Only APP_ENV=production takes live payments (see config/services.php);
+     * local development is always the sandbox.
+     */
     public function isSandbox(): bool
     {
-        return config('services.paddle.environment') !== 'production';
+        return app()->environment('local') || config('services.paddle.environment') !== 'production';
+    }
+
+    /**
+     * Why the API key or client token can't work in the current environment
+     * (Paddle refuses live credentials in the sandbox and sandbox ones live),
+     * or null when they match. Keys are told apart by Paddle's prefixes:
+     * pdl_sdbx_/pdl_live_ for API keys, test_/live_ for client tokens.
+     */
+    public function credentialProblem(): ?string
+    {
+        $apiKey = (string) config('services.paddle.api_key');
+        $clientToken = (string) config('services.paddle.client_token');
+
+        [$wrongKey, $wrongToken] = $this->isSandbox() ? ['pdl_live_', 'live_'] : ['pdl_sdbx_', 'test_'];
+
+        if (str_starts_with($apiKey, $wrongKey) || str_starts_with($clientToken, $wrongToken)) {
+            return $this->isSandbox()
+                ? 'Paddle is in sandbox mode but PADDLE_SANDBOX_API_KEY or PADDLE_SANDBOX_CLIENT_TOKEN holds a live key. Use the keys from sandbox-vendors.paddle.com.'
+                : 'Paddle is in production mode but PADDLE_LIVE_API_KEY or PADDLE_LIVE_CLIENT_TOKEN holds a sandbox key.';
+        }
+
+        return null;
     }
 
     public function clientToken(): string
@@ -197,6 +223,10 @@ class PaddleGateway
 
     private function client(): PendingRequest
     {
+        if (($problem = $this->credentialProblem()) !== null) {
+            throw new \RuntimeException($problem);
+        }
+
         return Http::baseUrl($this->isSandbox() ? 'https://sandbox-api.paddle.com' : 'https://api.paddle.com')
             ->withToken((string) config('services.paddle.api_key'))
             ->acceptJson()

@@ -24,7 +24,7 @@ use App\Http\Controllers\SubscriptionPageController;
 use App\Http\Controllers\SuggestionController;
 use App\Http\Controllers\SupportController;
 use App\Http\Controllers\WelcomeController;
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -198,13 +198,13 @@ Route::middleware(['auth', 'verified'])->prefix('billing')->name('billing.')->gr
 
 // Stripe calls this directly — signature-checked instead of CSRF-protected.
 Route::post('/stripe/webhook', StripeWebhookController::class)
-    ->withoutMiddleware([ValidateCsrfToken::class])
+    ->withoutMiddleware([PreventRequestForgery::class])
     ->name('stripe.webhook');
 
 // Paddle calls this directly — signature-checked instead of CSRF-protected.
 // Both spellings are accepted so the URL works however it's typed in Paddle.
 Route::post('/paddle/webhook', PaddleWebhookController::class)
-    ->withoutMiddleware([ValidateCsrfToken::class])
+    ->withoutMiddleware([PreventRequestForgery::class])
     ->name('paddle.webhook');
 Route::post('/Paddle/webhook', PaddleWebhookController::class)
-    ->withoutMiddleware([ValidateCsrfToken::class]);
+    ->withoutMiddleware([PreventRequestForgery::class]);
