@@ -38,7 +38,7 @@ class MelodicDictationTonicTest extends TestCase
 
         $quiz = Quiz::factory()->create(['category' => 'Melodic Dictation', 'title' => '3-Note Stepwise', 'question_count' => 1, 'is_published' => true]);
         $question = $quiz->questions()->create(['position' => 1, 'answer' => 'Do Re Mi', 'choices' => ['Do', 'Re', 'Mi'], 'prompt' => 'Listen to the melody.']);
-        $user = User::factory()->create();
+        $user = User::factory()->subscribed()->create();
         QuizAttempt::factory()->create(['quiz_id' => $quiz->id, 'user_id' => $user->id, 'sound' => 'Piano', 'status' => QuizAttempt::STATUS_IN_PROGRESS, 'stopped_at_question' => 1, 'question_sequence' => [$question->id]]);
 
         $props = $this->actingAs($user)->get(route('quiz.play', $quiz))->assertOk()->viewData('page')['props'];
@@ -56,7 +56,7 @@ class MelodicDictationTonicTest extends TestCase
 
         $quiz = Quiz::factory()->create(['category' => 'Relative Pitch', 'title' => 'Find the Note', 'question_count' => 1, 'is_published' => true]);
         $question = $quiz->questions()->create(['position' => 1, 'answer' => 'Do', 'choices' => ['Do', 'Re'], 'prompt' => 'Listen to the note.']);
-        $user = User::factory()->create();
+        $user = User::factory()->subscribed()->create();
         QuizAttempt::factory()->create(['quiz_id' => $quiz->id, 'user_id' => $user->id, 'sound' => 'Piano', 'status' => QuizAttempt::STATUS_IN_PROGRESS, 'stopped_at_question' => 1, 'question_sequence' => [$question->id]]);
 
         $props = $this->actingAs($user)->get(route('quiz.play', $quiz))->assertOk()->viewData('page')['props'];
@@ -71,7 +71,7 @@ class MelodicDictationTonicTest extends TestCase
 
         $quiz = Quiz::factory()->create(['category' => 'Melodic Dictation', 'title' => '3-Note Stepwise', 'question_count' => 1, 'is_published' => true]);
         $question = $quiz->questions()->create(['position' => 1, 'answer' => 'Do Re Mi', 'choices' => ['Do', 'Re', 'Mi'], 'prompt' => 'Listen to the melody.']);
-        $user = User::factory()->create();
+        $user = User::factory()->subscribed()->create();
         QuizAttempt::factory()->create(['quiz_id' => $quiz->id, 'user_id' => $user->id, 'sound' => 'Piano', 'status' => QuizAttempt::STATUS_IN_PROGRESS, 'stopped_at_question' => 1, 'question_sequence' => [$question->id]]);
 
         $props = $this->actingAs($user)->get(route('quiz.play', $quiz))->assertOk()->viewData('page')['props'];
@@ -83,7 +83,7 @@ class MelodicDictationTonicTest extends TestCase
     {
         Storage::fake('public');
         $this->recordDo('upright-piano');
-        $user = User::factory()->create(['default_instrument' => 'Piano']);
+        $user = User::factory()->subscribed()->create(['default_instrument' => 'Piano']);
         foreach (['Relative Tone Pitch #1', 'Relative Tone Pitch #2'] as $title) {
             $quiz = Quiz::factory()->create(['category' => 'Relative Pitch', 'title' => $title, 'question_count' => 2]);
             $first = $quiz->questions()->create(['position' => 1, 'answer' => 'Re', 'choices' => ['Do', 'Re'], 'prompt' => 'Listen']);

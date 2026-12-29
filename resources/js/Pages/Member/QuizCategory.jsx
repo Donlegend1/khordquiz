@@ -765,14 +765,15 @@ function LastAttemptCard({ quiz, className }) {
 
 function DetailPane({ quiz, standalone = false }) {
     const t = useTrans();
-    const defaultInstrument = usePage().props.auth?.user?.default_instrument ?? null;
+    const { auth, errors } = usePage().props;
+    const defaultInstrument = auth?.user?.default_instrument ?? null;
     const [processing, setProcessing] = useState(false);
-    const [sound, setSound] = useState(resolveInitialSound(defaultInstrument, quiz?.sounds, quiz?.availableSounds));
+    const [sound, setSound] = useState(quiz?.resumeSound ?? resolveInitialSound(defaultInstrument, quiz?.sounds, quiz?.availableSounds));
     const [blockedNotice, setBlockedNotice] = useState(false);
     const [audioModalOpen, setAudioModalOpen] = useState(false);
 
     useEffect(() => {
-        setSound(resolveInitialSound(defaultInstrument, quiz?.sounds, quiz?.availableSounds));
+        setSound(quiz?.resumeSound ?? resolveInitialSound(defaultInstrument, quiz?.sounds, quiz?.availableSounds));
         setBlockedNotice(false);
         setAudioModalOpen(false);
     }, [quiz?.slug, defaultInstrument]);
@@ -888,6 +889,9 @@ function DetailPane({ quiz, standalone = false }) {
                 availableSounds={quiz.availableSounds}
                 keyFinding={hasKeyFindingGuide}
             />
+            {errors?.sound && (
+                <p className="mt-2 text-sm text-brand">{t('There are not enough recordings of this type for a full quiz yet. Please choose another type.')}</p>
+            )}
 
             {quiz.score != null && <LastAttemptCard quiz={quiz} className="mt-5 flex xl:hidden" />}
 

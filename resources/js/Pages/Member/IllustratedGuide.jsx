@@ -1,6 +1,7 @@
 import { useMemberAppearance } from '@/lib/preferences';
+import { translateGuideHtml } from '@/lib/guideText';
 import { useTrans } from '@/lib/i18n';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import './illustratedGuide.css';
 
@@ -47,6 +48,7 @@ function readSections(source, sectionLabel) {
 
 export default function IllustratedGuide({ guide, quiz }) {
     const t = useTrans();
+    const { locale } = usePage().props;
     useMemberAppearance();
     const { slug, title } = guide;
     const backUrl = route('quiz.category', { category: slug, quiz });
@@ -64,13 +66,15 @@ export default function IllustratedGuide({ guide, quiz }) {
         }
         load()
             .then((source) => {
-                if (!disposed) setContent({ slug, sections: readSections(source, sectionLabel) });
+                if (!disposed) setContent({ slug, sections: readSections(translateGuideHtml(source, t), sectionLabel) });
             })
             .catch(() => {
                 if (!disposed) setContent({ slug, sections: [] });
             });
         return () => { disposed = true; };
-    }, [slug, sectionLabel]);
+        // t is a new function on every render; the locale is what changes its output.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [slug, locale, sectionLabel]);
 
     return (
         <main className="illustrated-guide">

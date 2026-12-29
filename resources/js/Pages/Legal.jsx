@@ -1,9 +1,11 @@
-import { LEGAL_CONTACT_EMAIL } from '@/data/legal/helpers';
-import { PRIVACY_POLICY } from '@/data/legal/privacyPolicy';
-import { TERMS_OF_SERVICE } from '@/data/legal/termsOfService';
+import Breadcrumbs from '@/Components/Site/Breadcrumbs';
+import Seo from '@/Components/Site/Seo';
+import { SUPPORT_EMAIL as LEGAL_CONTACT_EMAIL } from '@/data/contact';
+import PRIVACY_POLICY from '@/data/legal/privacyPolicy.json';
+import TERMS_OF_SERVICE from '@/data/legal/termsOfService.json';
 import SiteLayout from '@/Layouts/SiteLayout';
 import { tk, useLocale, useTrans } from '@/lib/i18n';
-import { Head, Link } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import { Fragment } from 'react';
 
 // The document bodies stay in English (legally binding wording) — only the page chrome is translated.
@@ -27,11 +29,12 @@ export default function Legal({ page }) {
 
     return (
         <SiteLayout>
-            <Head title={t(label)} />
+            <Seo title={t(label)} />
 
             <div className="bg-gradient-to-b from-[#F3F6FB] to-white">
                 <div className="mx-auto max-w-7xl px-6 pb-10 pt-14 lg:px-[100px] lg:pt-20">
-                    <nav aria-label={t('Legal documents')} className="flex gap-2">
+                    <Breadcrumbs current={t(label)} />
+                    <nav aria-label={t('Legal documents')} className="mt-6 flex gap-2">
                         {Object.entries(documents).map(([key, item]) => (
                             <Link
                                 key={key}

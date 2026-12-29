@@ -9,16 +9,13 @@ import Hero from '@/Components/Site/Hero';
 import HowItWorks from '@/Components/Site/HowItWorks';
 import Pricing from '@/Components/Site/Pricing';
 import StoreBadges from '@/Components/Site/StoreBadges';
+import Seo from '@/Components/Site/Seo';
 import SiteLayout from '@/Layouts/SiteLayout';
-import { useTrans } from '@/lib/i18n';
-import { Head } from '@inertiajs/react';
 
-export default function Welcome({ catalog, appsAvailable, signupsOpen }) {
-    const t = useTrans();
-
+export default function Welcome({ catalog, plans, appsAvailable, signupsOpen }) {
     return (
         <SiteLayout>
-            <Head title={t('Welcome')} />
+            <Seo />
             <Hero />
             <Features />
             <AudioLibrary />
@@ -26,7 +23,7 @@ export default function Welcome({ catalog, appsAvailable, signupsOpen }) {
             <Categories catalog={catalog} />
             <AllInOne />
             <StoreBadges available={appsAvailable} />
-            <Pricing signupsOpen={signupsOpen} />
+            <Pricing plans={plans} signupsOpen={signupsOpen} />
             <Faqs />
             <Contact />
             <FinalCta />

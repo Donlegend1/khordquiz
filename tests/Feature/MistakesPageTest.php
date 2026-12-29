@@ -15,7 +15,7 @@ class MistakesPageTest extends TestCase
 
     public function test_a_new_member_has_no_mistakes(): void
     {
-        $props = $this->actingAs(User::factory()->create())->get(route('mistakes'))->assertOk()->viewData('page')['props'];
+        $props = $this->actingAs(User::factory()->subscribed()->create())->get(route('mistakes'))->assertOk()->viewData('page')['props'];
 
         $this->assertSame([], $props['mistakes']);
     }
@@ -67,7 +67,7 @@ class MistakesPageTest extends TestCase
 
         $this->actingAs(User::factory()->create())
             ->postJson(route('mistakes.answer'), ['question_id' => $question->id, 'choice' => 'B'])
-            ->assertRedirect(route('subscription', ['locked' => 1]));
+            ->assertRedirect(route('account'));
         $this->assertSame(0, QuizAnswer::count());
     }
 }

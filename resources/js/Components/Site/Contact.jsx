@@ -1,4 +1,5 @@
 import Eyebrow from '@/Components/Site/Eyebrow';
+import { SUPPORT_EMAIL } from '@/data/contact';
 import { tk, useTrans } from '@/lib/i18n';
 import { useForm } from '@inertiajs/react';
 import { useState } from 'react';
@@ -23,6 +24,10 @@ export default function Contact() {
                         <br />
                         <span className="font-display font-semibold tracking-normal text-brand">{t('to help.')}</span>
                     </h2>
+
+                    <a href={`mailto:${SUPPORT_EMAIL}`} className="mt-5 inline-block font-medium text-brand hover:underline">
+                        {SUPPORT_EMAIL}
+                    </a>
                 </div>
 
                 <ContactForm />

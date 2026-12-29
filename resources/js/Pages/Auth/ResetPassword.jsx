@@ -27,6 +27,8 @@ export default function ResetPassword({ token, email }) {
         <GuestLayout>
             <Head title={t('Reset Password')} />
 
+            <h1 className="sr-only">{t('Reset Password')}</h1>
+
             <form onSubmit={submit}>
                 <div>
                     <InputLabel htmlFor="email" value={t('Email')} />

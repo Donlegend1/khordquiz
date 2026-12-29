@@ -1,4 +1,5 @@
 import Eyebrow from '@/Components/Site/Eyebrow';
+import categoryCopy from '@/data/site/categories.json';
 import { pathQuizCount, paths as fallbackPaths, quizCount, totals as fallbackTotals } from '@/data/quizCatalog';
 import { tk, useTrans } from '@/lib/i18n';
 import { useState } from 'react';
@@ -10,19 +11,12 @@ const accents = {
     Advanced: { dot: 'bg-brand', tint: 'bg-brand/10 text-brand' },
 };
 
-const pathIntroductions = {
-    Beginner: tk('Start with clear listening exercises and build your confidence, one quiz at a time.'),
-    Intermediate: tk('Build on your listening skills with more detailed sounds and musical patterns.'),
-    Advanced: tk('Challenge your ear with more complex sounds and finer musical details.'),
-};
-const descriptions = Object.fromEntries(fallbackPaths.flatMap((path) => path.categories.map((category) => [category.name, category.description])));
-
 export default function Categories({ catalog }) {
     const t = useTrans();
     const paths = catalog ? catalog.paths.map((path) => ({
         ...path,
-        intro: pathIntroductions[path.level],
-        categories: path.categories.map((category) => ({ ...category, description: descriptions[category.name] ?? tk('Develop your listening skills with these quizzes.') })),
+        intro: categoryCopy.paths[path.level],
+        categories: path.categories.map((category) => ({ ...category, description: categoryCopy.categories[category.name] ?? tk('Develop your listening skills with these quizzes.') })),
     })) : fallbackPaths;
     const totals = catalog?.totals ?? fallbackTotals;
     const stats = [

@@ -7,7 +7,9 @@ use App\Models\Subscription;
 use App\Models\SubscriptionPayment;
 use App\Models\User;
 use App\Services\Billing\StripeGateway;
+use App\Services\Billing\SubscriptionSync;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Fakes\FakeStripeGateway;
 use Tests\TestCase;
@@ -39,7 +41,7 @@ class WebBillingTest extends TestCase
 
         $this->actingAs($user)
             ->post(route('quiz.start', $quiz))
-            ->assertRedirect(route('subscription', ['locked' => 1]));
+            ->assertRedirect(route('account'));
 
         $this->actingAs($user)
             ->get(route('subscription', ['locked' => 1]))
@@ -149,7 +151,7 @@ class WebBillingTest extends TestCase
     {
         $user = User::factory()->create();
         Subscription::forUser($user)->update(['stripe_customer_id' => 'cus_test']);
-        $sync = app(\App\Services\Billing\SubscriptionSync::class);
+        $sync = app(SubscriptionSync::class);
         $invoice = ['id' => 'in_1', 'customer' => 'cus_test', 'amount_paid' => 4999, 'created' => now()->getTimestamp(), 'lines' => ['data' => [['price' => ['id' => 'price_yearly']]]]];
 
         $sync->recordInvoice($invoice);
@@ -168,7 +170,7 @@ class WebBillingTest extends TestCase
         Subscription::forUser($user)->update([
             'access' => 'paid', 'plan_id' => 'monthly', 'status' => 'active', 'provider' => 'Stripe',
             'stripe_customer_id' => 'cus_test', 'stripe_subscription_id' => 'sub_1',
-            'current_period_end' => \Illuminate\Support\Carbon::createFromTimestamp($periodEnd),
+            'current_period_end' => Carbon::createFromTimestamp($periodEnd),
         ]);
         $this->stripe->subscriptions['sub_1'] = FakeStripeGateway::subscription('sub_1', 'price_monthly', 'active', $periodEnd);
 
@@ -187,7 +189,7 @@ class WebBillingTest extends TestCase
         $this->assertSame('none', end($this->stripe->calls)[1][1]['proration_behavior']);
 
         // Renewal: Stripe reports the next period on the new price.
-        app(\App\Services\Billing\SubscriptionSync::class)->syncStripeSubscription(
+        app(SubscriptionSync::class)->syncStripeSubscription(
             FakeStripeGateway::subscription('sub_1', 'price_yearly', 'active', now()->addYear()->getTimestamp())
         );
         $subscription->refresh();
@@ -203,7 +205,7 @@ class WebBillingTest extends TestCase
             'stripe_customer_id' => 'cus_test', 'stripe_subscription_id' => 'sub_1', 'current_period_end' => now()->addMonth(),
         ]);
 
-        app(\App\Services\Billing\SubscriptionSync::class)->completeCheckout([
+        app(SubscriptionSync::class)->completeCheckout([
             'id' => 'cs_life', 'mode' => 'payment', 'payment_status' => 'paid', 'customer' => 'cus_test',
             'client_reference_id' => (string) $user->id, 'amount_total' => 9999,
         ]);
@@ -214,7 +216,7 @@ class WebBillingTest extends TestCase
         $this->assertSame(['sub_1'], $this->stripe->called('cancelSubscriptionNow'));
 
         // The old subscription's cancellation event doesn't undo Lifetime.
-        app(\App\Services\Billing\SubscriptionSync::class)->syncStripeSubscription(FakeStripeGateway::subscription('sub_1', 'price_yearly', 'canceled'));
+        app(SubscriptionSync::class)->syncStripeSubscription(FakeStripeGateway::subscription('sub_1', 'price_yearly', 'canceled'));
         $this->assertTrue($user->fresh()->hasQuizAccess());
     }
 

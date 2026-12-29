@@ -17,6 +17,7 @@ use App\Support\DiatonicSeventhProgressionSamples;
 use App\Support\DominantChordExtensionSamples;
 use App\Support\EleventhDegreeChordSamples;
 use App\Support\IntervalSamples;
+use App\Support\KeyRecordings;
 use App\Support\MajorChordExtensionSamples;
 use App\Support\MinorChordExtensionSamples;
 use App\Support\NinthDegreeChordSamples;
@@ -31,10 +32,12 @@ use App\Support\SeventhProgressionBuildSamples;
 use App\Support\ThirteenthDegreeChordSamples;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -274,7 +277,7 @@ class AudioQuizController extends Controller
                 'audio_path' => $audioPath,
             ]);
 
-            $quiz->update(['question_count' => $quiz->questions()->count()]);
+            $this->syncQuestionCount($quiz);
         });
 
         return back()->with('success', 'Question added.');
@@ -285,7 +288,7 @@ class AudioQuizController extends Controller
     // repeating the single-question form for every song in that key.
     public function storeBulkQuestions(Request $request, Quiz $quiz): RedirectResponse
     {
-        $hasFixedSounds = in_array($quiz->title, ['Find the Key #1', 'Find the Key #2'], true);
+        $hasFixedSounds = in_array($quiz->title, KeyRecordings::QUIZ_TITLES, true);
 
         $data = $request->validate([
             'choices' => ['required', 'array', 'min:2', 'max:12'],
@@ -300,16 +303,18 @@ class AudioQuizController extends Controller
         $choices = array_values($data['choices']);
         $sound = $data['sound'] ?? null;
 
+        $sources = $hasFixedSounds ? $this->sourceRecordings($data['audio'], $data['answer']) : [];
+
         $unused = [];
         $audioPaths = array_map(
             fn ($file) => $this->resolveMedia($file, null, false, 'questions/audio', $unused),
             $data['audio'],
         );
 
-        DB::transaction(function () use ($quiz, $choices, $data, $audioPaths, $prompt, $sound) {
+        DB::transaction(function () use ($quiz, $choices, $data, $audioPaths, $prompt, $sound, $sources) {
             $position = (int) $quiz->questions()->max('position');
 
-            foreach ($audioPaths as $audioPath) {
+            foreach ($audioPaths as $index => $audioPath) {
                 $quiz->questions()->create([
                     'position' => ++$position,
                     'prompt' => $prompt,
@@ -317,15 +322,51 @@ class AudioQuizController extends Controller
                     'answer' => $data['answer'],
                     'audio_path' => $audioPath,
                     'sound' => $sound,
+                    'source_recording' => $sources[$index] ?? null,
                 ]);
             }
 
-            $quiz->update(['question_count' => $quiz->questions()->count()]);
+            $this->syncQuestionCount($quiz);
         });
 
         $count = count($audioPaths);
 
         return back()->with('success', $count.' question'.($count === 1 ? '' : 's').' added.');
+    }
+
+    /**
+     * Stored files get random names, so the original recording has to be read
+     * from the uploaded name before it is lost.
+     *
+     * @param  array<int, UploadedFile>  $files
+     * @return array<int, string>
+     *
+     * @throws ValidationException
+     */
+    private function sourceRecordings(array $files, string $answer): array
+    {
+        $sources = array_map(fn (UploadedFile $file) => KeyRecordings::sourceFromFilename($file->getClientOriginalName(), $answer), $files);
+        $unnamed = array_keys($sources, null, true);
+
+        if ($unnamed !== []) {
+            throw ValidationException::withMessages([
+                'audio' => 'Name each file after its recording and the chosen key, like ensemble_01_Db_major.wav. Check: '
+                    .implode(', ', array_map(fn (int $index) => $files[$index]->getClientOriginalName(), $unnamed)),
+            ]);
+        }
+
+        return $sources;
+    }
+
+    // Find the Key attempts have a fixed length drawn from a much larger pool
+    // of clips; every other lesson asks each of its questions.
+    private function syncQuestionCount(Quiz $quiz): void
+    {
+        $count = $quiz->questions()->count();
+
+        $quiz->update([
+            'question_count' => in_array($quiz->title, KeyRecordings::QUIZ_TITLES, true) ? min($count, KeyRecordings::ATTEMPT_LENGTH) : $count,
+        ]);
     }
 
     public function destroyQuestion(QuizQuestion $question): RedirectResponse
@@ -342,7 +383,7 @@ class AudioQuizController extends Controller
             $quiz->questions()->orderBy('position')->get()->values()
                 ->each(fn (QuizQuestion $remaining, int $index) => $remaining->update(['position' => $index + 1]));
 
-            $quiz->update(['question_count' => $quiz->questions()->count()]);
+            $this->syncQuestionCount($quiz);
         });
 
         return back()->with('success', 'Question removed.');

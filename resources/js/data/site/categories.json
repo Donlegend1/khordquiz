@@ -1,0 +1,30 @@
+{
+    "paths": {
+        "Beginner": "Start with clear listening exercises and build your confidence, one quiz at a time.",
+        "Intermediate": "Build on your listening skills with more detailed sounds and musical patterns.",
+        "Advanced": "Challenge your ear with more complex sounds and finer musical details."
+    },
+    "categories": {
+        "Relative Pitch": "Compare notes to a reference tone, then find the key.",
+        "Intervals": "Learn to hear the distance between two notes.",
+        "Basic Triads": "Hear triads in root position and every inversion, in all 12 keys.",
+        "Melodic Dictation": "Listen to short melodies and identify the notes played.",
+        "Add 9": "Hear the colour an added 9th or ♭9 brings to a chord.",
+        "7th Degree Chords": "Recognise seventh chords by their position in a key.",
+        "Secondary 7th Chords": "Hear secondary seventh chords and where they lead.",
+        "Chord Progressions": "From cadences and 2-5-1s to building whole progressions yourself.",
+        "Scales": "Recognise the tonal modes by their sound.",
+        "9th Degree Chords": "Identify ninth chords by their degree in a key.",
+        "Secondary 9th Chords": "Hear secondary chords coloured with ninths.",
+        "11th Degree Chords": "Identify eleventh chords by their degree in a key.",
+        "Secondary 11th Chords": "Hear secondary chords coloured with elevenths.",
+        "13th Degree Chords": "The fullest chords of all — identify thirteenths by ear.",
+        "Chord Tone Recognition": "Identify the highlighted tone within a chord.",
+        "Major Chord Extensions": "Hear the extensions on major chords.",
+        "Minor Chord Extensions": "Hear the extensions on minor chords.",
+        "Dominant Chord Extensions": "Hear the extensions on dominant chords.",
+        "Chord Naming": "Identify chord qualities, extensions and omitted tones.",
+        "Modal Harmony": "Explore modal colors with triads over a bass note.",
+        "Modal Voicings": "Recognise chord voicings built from different modes."
+    }
+}

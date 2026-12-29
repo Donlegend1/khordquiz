@@ -92,7 +92,7 @@ class SupportTicketsTest extends TestCase
     public function test_the_inbox_lists_and_filters_requests_for_admins_only(): void
     {
         $admin = User::factory()->admin()->create();
-        $member = User::factory()->create(['name' => 'Grace Ade']);
+        $member = User::factory()->subscribed()->create(['name' => 'Grace Ade']);
         $this->openRequest($member);
         $resolved = $this->openRequest(User::factory()->create(), 'app');
         app(SupportDesk::class)->setStatus($resolved, 'resolved');

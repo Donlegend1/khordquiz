@@ -1,0 +1,831 @@
+{
+    "effectiveDate": "October 2, 2026",
+    "intro": [
+        {
+            "text": "KingsleyKhordpiano, LLC (“Company,” “we,” “us,” or “our”) operates KhordQuiz (the “App”).",
+            "type": "paragraph"
+        },
+        {
+            "text": "KhordQuiz is an ear-training and music-learning application designed to help musicians, instrumentalists, and other music learners improve their ability to hear and identify musical elements, including notes, chords, melodic lines, and related musical concepts.",
+            "type": "paragraph"
+        },
+        {
+            "text": "This Privacy Policy explains what information we collect, how we use it, how we protect it, and the circumstances in which it may be shared.",
+            "type": "paragraph"
+        }
+    ],
+    "sections": [
+        {
+            "title": "1. Information We Collect",
+            "blocks": [
+                {
+                    "text": "We collect information necessary to operate KhordQuiz, provide our services, manage accounts and subscriptions, maintain security, and improve the App.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "The categories of information we may collect include the following.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "1.1 Account Information",
+                    "type": "subheading"
+                },
+                {
+                    "text": "When you create or use an account, we may collect:",
+                    "type": "paragraph"
+                },
+                {
+                    "items": [
+                        "your name;",
+                        "email address;",
+                        "country or region;",
+                        "account identifiers; and",
+                        "information associated with your KhordQuiz account."
+                    ],
+                    "type": "list"
+                },
+                {
+                    "text": "1.2 Information From Google Sign-In",
+                    "type": "subheading"
+                },
+                {
+                    "text": "KhordQuiz provides Google Sign-In as an authentication option.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "When you choose to sign in using Google, we may receive information made available to us through the Google authentication process.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "Depending on the configuration and permissions used by KhordQuiz, this may include:",
+                    "type": "paragraph"
+                },
+                {
+                    "items": [
+                        "your Google account’s unique identifier;",
+                        "email address;",
+                        "email verification status;",
+                        "name;",
+                        "given name;",
+                        "family name;",
+                        "profile picture;",
+                        "locale; and",
+                        "other information made available through the authorized Google authentication scopes."
+                    ],
+                    "type": "list"
+                },
+                {
+                    "text": "We use this information primarily to authenticate you, create and maintain your KhordQuiz account, and provide account-related functionality.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "We do not request access to your Google Drive, Gmail, contacts, or other unrelated Google services unless a particular feature is introduced in the future and the relevant access is separately requested and disclosed.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "1.3 Information From Sign in with Apple",
+                    "type": "subheading"
+                },
+                {
+                    "text": "KhordQuiz may provide Sign in with Apple as an authentication option.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "When you choose to sign in using your Apple Account, Apple may provide KhordQuiz with information necessary to authenticate you and establish or maintain your KhordQuiz account.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "Depending on the information requested, the Apple authentication configuration, and your choices, this may include:",
+                    "type": "paragraph"
+                },
+                {
+                    "items": [
+                        "a unique Apple-provided user identifier associated with your KhordQuiz account;",
+                        "your name;",
+                        "first and last name, where provided;",
+                        "a verified email address, where you choose to provide one;",
+                        "an Apple-provided private relay email address where you choose to hide your personal email address; and",
+                        "authentication or identity information necessary to verify your sign-in."
+                    ],
+                    "type": "list"
+                },
+                {
+                    "text": "Apple may allow you to choose whether to share your real email address or use an Apple private relay address. A private relay address may allow communications from KhordQuiz to be forwarded to your personal inbox without revealing your personal email address to KhordQuiz.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "We use information received through Sign in with Apple primarily to authenticate you, create and maintain your KhordQuiz account, associate your account with your Apple authentication credentials, and provide account-related functionality.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "We do not receive unrelated information from your Apple Account merely because you use Sign in with Apple.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "1.4 Country or Region",
+                    "type": "subheading"
+                },
+                {
+                    "text": "We may collect your country or region.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "We use this information for purposes such as:",
+                    "type": "paragraph"
+                },
+                {
+                    "items": [
+                        "providing an appropriate service experience;",
+                        "understanding where our users are located;",
+                        "supporting international availability;",
+                        "improving the App;",
+                        "understanding usage patterns; and",
+                        "complying with applicable legal or regulatory requirements."
+                    ],
+                    "type": "list"
+                },
+                {
+                    "text": "1.5 IP Address",
+                    "type": "subheading"
+                },
+                {
+                    "text": "When you use KhordQuiz, we may automatically collect your Internet Protocol (“IP”) address.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "We may use IP addresses for purposes including:",
+                    "type": "paragraph"
+                },
+                {
+                    "items": [
+                        "security;",
+                        "fraud prevention;",
+                        "preventing unauthorized access;",
+                        "diagnosing technical problems;",
+                        "analytics;",
+                        "understanding general geographic usage;",
+                        "maintaining and improving the App; and",
+                        "complying with legal obligations."
+                    ],
+                    "type": "list"
+                },
+                {
+                    "text": "An IP address may also be processed by third-party infrastructure or service providers used to operate the App.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "1.6 Device and Technical Information",
+                    "type": "subheading"
+                },
+                {
+                    "text": "We may automatically collect technical information about the device and environment used to access KhordQuiz.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "Depending on the device and technical configuration, this may include:",
+                    "type": "paragraph"
+                },
+                {
+                    "items": [
+                        "device identifiers;",
+                        "device type;",
+                        "operating system and version;",
+                        "App version;",
+                        "language or locale;",
+                        "network information;",
+                        "IP address;",
+                        "crash information;",
+                        "diagnostic information; and",
+                        "other technical information necessary to operate, secure, and improve the App."
+                    ],
+                    "type": "list"
+                },
+                {
+                    "text": "1.7 Analytics and Usage Information",
+                    "type": "subheading"
+                },
+                {
+                    "text": "We may collect information about how users interact with KhordQuiz.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "This may include:",
+                    "type": "paragraph"
+                },
+                {
+                    "items": [
+                        "features used;",
+                        "exercises or sections accessed;",
+                        "session information;",
+                        "interactions with the App;",
+                        "usage frequency;",
+                        "performance information;",
+                        "technical events;",
+                        "errors and crashes; and",
+                        "other usage statistics."
+                    ],
+                    "type": "list"
+                },
+                {
+                    "text": "We use analytics and usage information to understand how KhordQuiz is used, identify problems, improve functionality, improve the learning experience, and make decisions about future development.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "1.8 Payment and Transaction Information",
+                    "type": "subheading"
+                },
+                {
+                    "text": "KhordQuiz offers paid monthly and annual subscriptions and may offer a one-time lifetime purchase.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "Depending on the platform and purchase method used, payments may be processed through:",
+                    "type": "paragraph"
+                },
+                {
+                    "items": [
+                        "third-party payment processors;",
+                        "Apple In-App Purchase;",
+                        "Google Play Billing; or",
+                        "a subscription management service provider that manages App Store and Google Play subscriptions on our behalf."
+                    ],
+                    "type": "list"
+                },
+                {
+                    "text": "When you make a payment, the applicable payment provider or platform may collect and process information necessary to process and manage the transaction.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "This may include:",
+                    "type": "paragraph"
+                },
+                {
+                    "items": [
+                        "payment-method information;",
+                        "transaction details;",
+                        "billing information;",
+                        "fraud-prevention information;",
+                        "purchase identifiers;",
+                        "subscription information; and",
+                        "other information required by the applicable payment provider or platform."
+                    ],
+                    "type": "list"
+                },
+                {
+                    "text": "We do not intend to store your complete payment-card number or other full payment credentials on KhordQuiz’s own systems.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "We may receive information from the applicable payment provider or platform that is necessary to identify and manage your purchase, such as:",
+                    "type": "paragraph"
+                },
+                {
+                    "items": [
+                        "transaction identifiers;",
+                        "payment status;",
+                        "purchase amount;",
+                        "currency;",
+                        "subscription status;",
+                        "billing period;",
+                        "payment date; and",
+                        "information necessary to provide customer support concerning the transaction."
+                    ],
+                    "type": "list"
+                },
+                {
+                    "text": "When a purchase is made through Apple In-App Purchase or Google Play Billing, Apple or Google, as applicable, may process the transaction and related purchase information under that platform’s applicable terms and privacy practices. KhordQuiz, or a subscription management service provider on our behalf, may receive transaction or entitlement information necessary to provide access to the purchased features.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "1.9 Suggestions and Support Messages",
+                    "type": "subheading"
+                },
+                {
+                    "text": "KhordQuiz may let you submit feature suggestions and feedback through its Suggestions feature, and send messages through Live Chat or other support channels.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "A suggestion you submit may include a title, description, and your display name, and may be published and made visible to other users of the App, along with any votes it receives.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "A message you send through Live Chat or another support channel may include the content of your message and information necessary to respond to you.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "We may use this information to respond to you, consider or act on your suggestion, improve KhordQuiz, and provide customer support.",
+                    "type": "paragraph"
+                }
+            ]
+        },
+        {
+            "title": "2. Notifications",
+            "blocks": [
+                {
+                    "text": "KhordQuiz may request permission to send notifications to your device.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "Notifications may be used for purposes including:",
+                    "type": "paragraph"
+                },
+                {
+                    "items": [
+                        "important service communications;",
+                        "account-related communications;",
+                        "subscription information;",
+                        "reminders;",
+                        "updates concerning KhordQuiz; and",
+                        "other communications related to your use of the App."
+                    ],
+                    "type": "list"
+                },
+                {
+                    "text": "Depending on the technical implementation, KhordQuiz or its notification infrastructure may process a device or push-notification identifier necessary to deliver notifications.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "You may control notification permissions through your device settings where supported.",
+                    "type": "paragraph"
+                }
+            ]
+        },
+        {
+            "title": "3. Limited User-Generated Content",
+            "blocks": [
+                {
+                    "text": "KhordQuiz is a music-learning application and does not currently provide users with a general feature for uploading or publishing:",
+                    "type": "paragraph"
+                },
+                {
+                    "items": [
+                        "photographs;",
+                        "videos;",
+                        "documents; or",
+                        "other similar user-generated content."
+                    ],
+                    "type": "list"
+                },
+                {
+                    "text": "We therefore do not collect user-generated content of these types through an upload or publishing feature.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "KhordQuiz does include limited user-generated content features — feature suggestions and support messages, described in Section 1.9 above — through which you may submit text content that we collect, and in the case of suggestions, may publish within the App.",
+                    "type": "paragraph"
+                }
+            ]
+        },
+        {
+            "title": "4. How We Use Personal Information",
+            "blocks": [
+                {
+                    "text": "We may use information collected through KhordQuiz to:",
+                    "type": "paragraph"
+                },
+                {
+                    "items": [
+                        "create and manage accounts;",
+                        "authenticate users;",
+                        "provide access to KhordQuiz;",
+                        "provide ear-training and educational functionality;",
+                        "manage subscriptions and lifetime purchases;",
+                        "process and verify transactions;",
+                        "provide customer support;",
+                        "communicate with users;",
+                        "send service-related notifications;",
+                        "understand how users interact with KhordQuiz;",
+                        "analyze usage and performance;",
+                        "diagnose technical problems;",
+                        "improve KhordQuiz and its learning experience;",
+                        "develop new features;",
+                        "maintain the security of KhordQuiz;",
+                        "detect and prevent fraud, abuse, hacking, cracking, and unauthorized access;",
+                        "enforce our Terms of Service;",
+                        "comply with legal and regulatory obligations; and",
+                        "protect the rights, property, and safety of the Company, our users, and others."
+                    ],
+                    "type": "list"
+                },
+                {
+                    "text": "We do not sell personal information as part of the ordinary operation of KhordQuiz.",
+                    "type": "paragraph"
+                }
+            ]
+        },
+        {
+            "title": "5. Legal Bases for Processing",
+            "blocks": [
+                {
+                    "text": "Where a privacy law requires us to identify a legal basis for processing personal information, the applicable basis may depend on the particular processing activity and the jurisdiction in which you are located.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "Depending on the circumstances, we may process information because:",
+                    "type": "paragraph"
+                },
+                {
+                    "items": [
+                        "it is necessary to provide a service you have requested or perform a contract with you;",
+                        "it is necessary to process or administer a payment or subscription;",
+                        "it is necessary for our legitimate interests, such as maintaining security, preventing fraud, improving the App, and operating our business;",
+                        "you have provided consent where consent is required; or",
+                        "processing is necessary to comply with a legal obligation."
+                    ],
+                    "type": "list"
+                },
+                {
+                    "text": "Where processing is based on consent, you may withdraw consent where applicable, although withdrawal does not affect processing that occurred before the withdrawal.",
+                    "type": "paragraph"
+                }
+            ]
+        },
+        {
+            "title": "6. How We Share Information",
+            "blocks": [
+                {
+                    "text": "We may disclose personal information to service providers and other parties where reasonably necessary to operate KhordQuiz.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "Google",
+                    "type": "subheading"
+                },
+                {
+                    "text": "Google may process information when you use Google Sign-In to authenticate your KhordQuiz account.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "Google may also process information when you make a purchase through Google Play Billing.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "Apple",
+                    "type": "subheading"
+                },
+                {
+                    "text": "Apple may process information when you use Sign in with Apple to authenticate your KhordQuiz account.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "Apple may also process information when you make a purchase through Apple In-App Purchase.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "Apple’s handling of information is subject to Apple’s applicable privacy policies and terms.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "Payment Processors",
+                    "type": "subheading"
+                },
+                {
+                    "text": "Third-party payment processors may process payment and transaction information when you purchase KhordQuiz through a supported payment method.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "Subscription Management Service Provider",
+                    "type": "subheading"
+                },
+                {
+                    "text": "A subscription management service provider may process purchase, subscription, device, and transaction information to manage App Store and Google Play subscriptions and in-app purchases on our behalf.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "Backend Infrastructure Provider",
+                    "type": "subheading"
+                },
+                {
+                    "text": "A backend infrastructure provider may process account and authentication information in connection with operating KhordQuiz.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "Service Providers",
+                    "type": "subheading"
+                },
+                {
+                    "text": "We may use other third-party providers to support functions such as:",
+                    "type": "paragraph"
+                },
+                {
+                    "items": [
+                        "hosting and infrastructure;",
+                        "analytics;",
+                        "security;",
+                        "technical operations;",
+                        "communications;",
+                        "customer support; and",
+                        "other services necessary to operate KhordQuiz."
+                    ],
+                    "type": "list"
+                },
+                {
+                    "text": "Where such providers process personal information on our behalf, we seek to require them to process that information only for appropriate purposes and to maintain appropriate protections, subject to applicable law.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "Legal and Safety Disclosures",
+                    "type": "subheading"
+                },
+                {
+                    "text": "We may disclose information where reasonably necessary to:",
+                    "type": "paragraph"
+                },
+                {
+                    "items": [
+                        "comply with a legal obligation;",
+                        "respond to lawful requests from government authorities;",
+                        "enforce our agreements;",
+                        "investigate fraud or security incidents;",
+                        "protect KhordQuiz or its users;",
+                        "protect the rights, property, or safety of the Company or others; or",
+                        "establish, exercise, or defend legal claims."
+                    ],
+                    "type": "list"
+                },
+                {
+                    "text": "We may also disclose information in connection with a corporate transaction, such as a merger, acquisition, financing, restructuring, or sale of assets, subject to applicable law.",
+                    "type": "paragraph"
+                }
+            ]
+        },
+        {
+            "title": "7. International Processing",
+            "blocks": [
+                {
+                    "text": "KhordQuiz is intended to be available to users in many countries and regions.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "As a result, personal information may be processed, stored, or accessed in countries other than the country in which you live.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "Third-party providers used by KhordQuiz may also process information internationally.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "Where applicable law requires safeguards for international transfers of personal information, we will use appropriate mechanisms required by that law.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "Availability of KhordQuiz may nevertheless be subject to applicable laws, regulations, sanctions, export controls, platform restrictions, and technical limitations in particular countries or regions.",
+                    "type": "paragraph"
+                }
+            ]
+        },
+        {
+            "title": "8. Data Security",
+            "blocks": [
+                {
+                    "text": "We use reasonable technical and organizational measures designed to protect personal information against unauthorized access, alteration, disclosure, loss, misuse, or destruction.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "Security measures may include access controls, authentication mechanisms, encryption where appropriate, monitoring, and other technical or organizational safeguards.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "However, no internet-based service, electronic transmission, or storage system can be guaranteed to be completely secure.",
+                    "type": "paragraph"
+                }
+            ]
+        },
+        {
+            "title": "9. Data Retention",
+            "blocks": [
+                {
+                    "text": "We retain personal information for as long as reasonably necessary for the purposes described in this Privacy Policy.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "This may include the period necessary to:",
+                    "type": "paragraph"
+                },
+                {
+                    "items": [
+                        "maintain your account;",
+                        "provide KhordQuiz;",
+                        "maintain subscription and purchase records;",
+                        "provide customer support;",
+                        "maintain security;",
+                        "prevent fraud and abuse;",
+                        "resolve disputes;",
+                        "enforce agreements; and",
+                        "comply with legal, accounting, tax, or regulatory obligations."
+                    ],
+                    "type": "list"
+                },
+                {
+                    "text": "When personal information is no longer reasonably necessary for these purposes, we will delete, anonymize, or otherwise dispose of it in accordance with applicable law.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "Where a law imposes a specific retention period, we may retain information for the period required by that law.",
+                    "type": "paragraph"
+                }
+            ]
+        },
+        {
+            "title": "10. Children’s Privacy",
+            "blocks": [
+                {
+                    "text": "KhordQuiz may be used by children as well as adults.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "Because KhordQuiz may collect personal information such as names, email addresses, IP addresses, device identifiers, and usage information, additional protections may apply when the user is a child.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "For users in jurisdictions where parental or guardian consent is required before collecting or processing a child’s personal information, we will take the steps required by applicable law.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "Where required, we may use age-screening, parental-notification, parental-consent, or other mechanisms appropriate to the applicable legal requirements.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "Parents and legal guardians may contact us at admin@khordquiz.com regarding a child’s personal information, including to request access to or deletion of applicable information.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "We will process such requests in accordance with applicable law.",
+                    "type": "paragraph"
+                }
+            ]
+        },
+        {
+            "title": "11. Privacy Rights",
+            "blocks": [
+                {
+                    "text": "Depending on your location and applicable law, you may have rights concerning your personal information.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "These may include the right to:",
+                    "type": "paragraph"
+                },
+                {
+                    "items": [
+                        "know whether we process personal information about you;",
+                        "request access to personal information we hold about you;",
+                        "request correction of inaccurate information;",
+                        "request deletion of personal information;",
+                        "request restriction of certain processing;",
+                        "object to certain processing;",
+                        "withdraw consent where processing is based on consent;",
+                        "request portability of certain personal information; and",
+                        "lodge a complaint with a relevant data-protection authority."
+                    ],
+                    "type": "list"
+                },
+                {
+                    "text": "These rights are not absolute and may be subject to legal exceptions.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "To exercise a privacy right, contact admin@khordquiz.com.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "We may need to verify your identity before fulfilling certain requests.",
+                    "type": "paragraph"
+                }
+            ]
+        },
+        {
+            "title": "12. Account Deletion",
+            "blocks": [
+                {
+                    "text": "You may request deletion of your KhordQuiz account and associated personal information by contacting admin@khordquiz.com.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "When we receive a valid deletion request, we will delete or anonymize applicable information in accordance with applicable law.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "We may retain certain information where reasonably necessary or legally required for purposes such as:",
+                    "type": "paragraph"
+                },
+                {
+                    "items": [
+                        "legal compliance;",
+                        "tax or accounting records;",
+                        "fraud prevention;",
+                        "security;",
+                        "dispute resolution; or",
+                        "establishing, exercising, or defending legal claims."
+                    ],
+                    "type": "list"
+                },
+                {
+                    "text": "Deleting a KhordQuiz account does not necessarily cancel a subscription that was purchased through a third-party payment provider or platform.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "Users should separately cancel an active recurring subscription using the applicable cancellation method for the provider or platform through which the subscription was purchased.",
+                    "type": "paragraph"
+                }
+            ]
+        },
+        {
+            "title": "13. Your Choices",
+            "blocks": [
+                {
+                    "text": "You may be able to control certain information through your device or account settings.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "For example, you may:",
+                    "type": "paragraph"
+                },
+                {
+                    "items": [
+                        "manage notification permissions through your device;",
+                        "manage your Google Account settings through Google;",
+                        "manage your Apple Account and Sign in with Apple settings through Apple;",
+                        "cancel a subscription through the applicable cancellation mechanism;",
+                        "choose whether to provide certain information requested during account creation, where the information is optional; and",
+                        "contact us to request deletion or correction of applicable personal information."
+                    ],
+                    "type": "list"
+                }
+            ]
+        },
+        {
+            "title": "14. Third-Party Services and Policies",
+            "blocks": [
+                {
+                    "text": "KhordQuiz relies on third-party services, including Google, Apple, payment processors, a subscription management service provider, and a backend infrastructure provider.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "These providers may independently collect and process information under their own privacy policies and terms.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "Your use of Google Sign-In is subject to Google’s applicable terms and policies.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "Your use of Sign in with Apple is subject to Apple’s applicable terms and policies.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "Payments made through a payment processor, Apple In-App Purchase, or Google Play Billing are also subject to the applicable terms and privacy policies of those providers or platforms.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "Our subscription management and backend infrastructure providers’ handling of information is subject to their respective applicable privacy policies and terms.",
+                    "type": "paragraph"
+                }
+            ]
+        },
+        {
+            "title": "15. International Users",
+            "blocks": [
+                {
+                    "text": "KhordQuiz may be used by users in countries throughout the world.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "Different jurisdictions provide different privacy rights and protections. Where a law applicable to you provides rights or protections that are greater than those described in this Privacy Policy, those rights and protections will apply to the extent required by law.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "Nothing in this Privacy Policy is intended to deprive you of a mandatory legal protection available to you in your jurisdiction.",
+                    "type": "paragraph"
+                }
+            ]
+        },
+        {
+            "title": "16. Changes to This Privacy Policy",
+            "blocks": [
+                {
+                    "text": "We may update this Privacy Policy from time to time to reflect changes to KhordQuiz, our data practices, applicable law, or our service providers.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "When we make material changes, we may notify users through the App, by email, or through another reasonable method.",
+                    "type": "paragraph"
+                },
+                {
+                    "text": "The updated Privacy Policy will state its effective date.",
+                    "type": "paragraph"
+                }
+            ]
+        },
+        {
+            "title": "17. Contact Us",
+            "blocks": [
+                {
+                    "text": "If you have questions about this Privacy Policy or KhordQuiz’s privacy practices, or if you wish to exercise an applicable privacy right, contact us at:",
+                    "type": "paragraph"
+                }
+            ]
+        }
+    ],
+    "title": "Privacy Policy"
+}

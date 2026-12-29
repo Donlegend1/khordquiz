@@ -28,7 +28,9 @@ use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
-Route::get('/', WelcomeController::class);
+Route::get('/', WelcomeController::class)->name('home');
+Route::get('/about', fn () => Inertia::render('About', ['operator' => config('seo.operator')]))->name('about');
+Route::get('/contact', fn () => Inertia::render('Contact'))->name('contact');
 
 Route::get('/privacy-policy', fn () => Inertia::render('Legal', ['page' => 'privacy']))->name('privacy');
 Route::get('/terms', fn () => Inertia::render('Legal', ['page' => 'terms']))->name('terms');
@@ -179,7 +181,7 @@ Route::middleware(['auth', 'verified', 'admin'])
         Route::put('/site-settings', [AdminSiteSettingsController::class, 'update'])->name('site-settings.update');
     });
 
-Route::middleware(['auth',])->group(function () {
+Route::middleware(['auth'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::get('/profile/export', [ProfileController::class, 'export'])->name('profile.export');

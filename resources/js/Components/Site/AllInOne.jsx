@@ -32,17 +32,20 @@ export default function AllInOne() {
                 {/* Phones are cropped at the section's bottom edge. */}
                 <div className="mt-10 flex h-[300px] items-start justify-center sm:h-[320px]">
                     <PhoneFrame
-                        src="/images/app-progress-overview-current.png"
+                        src="/images/app-progress-overview-current.webp"
+                        imageSize={[780, 2080]}
                         alt={t('Progress screen showing today’s goal, a quiz to continue and areas to practise')}
                         className="z-0 -mr-3 mt-[108px] hidden w-[232px] shrink-0 sm:block"
                     />
                     <PhoneFrame
-                        src="/images/app-chord-naming-current.png"
+                        src="/images/app-chord-naming-current.webp"
+                        imageSize={[780, 2080]}
                         alt={t('Chord Naming quiz with the audio player, chord quality, degrees and exclusion choices')}
                         className="z-10 w-[280px] shrink-0 sm:w-[296px]"
                     />
                     <PhoneFrame
-                        src="/images/app-for-you-current.png"
+                        src="/images/app-for-you-current.webp"
+                        imageSize={[780, 2080]}
                         alt={t('For You screen with the next Beginner quiz and lessons coming up')}
                         className="z-0 -ml-3 mt-[108px] hidden w-[232px] shrink-0 sm:block"
                     />

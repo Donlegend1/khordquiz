@@ -1,8 +1,9 @@
 import CountryPicker from '@/Components/CountryPicker';
 import InputError from '@/Components/InputError';
 import { PLAN_INFO } from '@/lib/subscription';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Link, useForm } from '@inertiajs/react';
 import { Fragment, useState } from 'react';
+import Seo from '@/Components/Site/Seo';
 import { useTrans } from '@/lib/i18n';
 
 const fieldClass = (error) =>
@@ -117,7 +118,7 @@ export default function Signup({ plan: initialPlan }) {
                 backgroundSize: '48px 48px, 48px 48px, 100% 100%',
             }}
         >
-            <Head title={t('Create your account')} />
+            <Seo title={t('Create your account')} />
 
             <main className="flex flex-1 items-center justify-center px-6 py-14">
                 <div className="w-full max-w-[560px] rounded-2xl border border-white bg-white/90 px-6 py-8 shadow-[0_18px_50px_-24px_rgba(17,24,39,0.35)] sm:px-8">

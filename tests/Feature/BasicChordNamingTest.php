@@ -155,7 +155,7 @@ class BasicChordNamingTest extends TestCase
         $this->assertCount(25, $admin['quiz']['questions']);
         $this->assertSame(36, $admin['quiz']['questions_total']);
         $this->assertNotEmpty($admin['quiz']['questions'][0]['audio_variants'][0]['notes']);
-        $this->actingAs(User::factory()->create())->post(route('quiz.start', $quiz), ['sound' => 'Piano'])->assertRedirect();
+        $this->actingAs(User::factory()->subscribed()->create())->post(route('quiz.start', $quiz), ['sound' => 'Piano'])->assertRedirect();
         $props = $this->get(route('quiz.play', $quiz))->assertOk()->viewData('page')['props'];
         $this->assertNotEmpty($props['question']['notes']);
     }
@@ -201,7 +201,7 @@ class BasicChordNamingTest extends TestCase
         $props = $this->actingAs(User::factory()->admin()->create())->get(route('admin.audio-quiz.lesson', ['chord-naming', 'chord-naming-level-4']))->assertOk()->viewData('page')['props'];
         $this->assertCount(25, $props['quiz']['questions']);
         $this->assertSame(432, $props['quiz']['questions_total']);
-        $this->actingAs(User::factory()->create())->post(route('quiz.start', $quiz), ['sound' => 'Piano'])->assertRedirect();
+        $this->actingAs(User::factory()->subscribed()->create())->post(route('quiz.start', $quiz), ['sound' => 'Piano'])->assertRedirect();
         $member = $this->get(route('quiz.play', $quiz))->assertOk()->viewData('page')['props'];
         $this->assertNotEmpty($member['question']['notes']);
     }
@@ -236,7 +236,7 @@ class BasicChordNamingTest extends TestCase
         $props = $this->actingAs(User::factory()->admin()->create())->get(route('admin.audio-quiz.lesson', ['chord-naming', 'chord-naming-level-5']))->assertOk()->viewData('page')['props'];
         $this->assertCount(25, $props['quiz']['questions']);
         $this->assertSame(137, $props['quiz']['questions_total']);
-        $this->actingAs(User::factory()->create())->post(route('quiz.start', $quiz), ['sound' => 'Piano'])->assertRedirect();
+        $this->actingAs(User::factory()->subscribed()->create())->post(route('quiz.start', $quiz), ['sound' => 'Piano'])->assertRedirect();
         $member = $this->get(route('quiz.play', $quiz))->assertOk()->viewData('page')['props'];
         $this->assertNotEmpty($member['question']['notes']);
     }
@@ -315,7 +315,7 @@ class BasicChordNamingTest extends TestCase
         $props = $this->actingAs(User::factory()->admin()->create())->get(route('admin.audio-quiz.lesson', ['chord-naming', 'chord-naming-level-6']))->assertOk()->viewData('page')['props'];
         $this->assertCount(25, $props['quiz']['questions']);
         $this->assertSame(1644, $props['quiz']['questions_total']);
-        $this->actingAs(User::factory()->create())->post(route('quiz.start', $quiz), ['sound' => 'Piano'])->assertRedirect();
+        $this->actingAs(User::factory()->subscribed()->create())->post(route('quiz.start', $quiz), ['sound' => 'Piano'])->assertRedirect();
         $member = $this->get(route('quiz.play', $quiz))->assertOk()->viewData('page')['props'];
         $this->assertNotEmpty($member['question']['notes']);
     }
@@ -354,7 +354,7 @@ class BasicChordNamingTest extends TestCase
         $this->assertSame(36, $quiz->questions()->count());
         $props = $this->actingAs(User::factory()->admin()->create())->get(route('admin.audio-quiz.lesson', ['chord-naming', 'chord-naming-level-1']))->assertOk()->viewData('page')['props'];
         $this->assertNotNull($props['quiz']['questions'][0]['audio_variants'][0]['notes']);
-        $this->actingAs(User::factory()->create())->post(route('quiz.start', $quiz), ['sound' => 'Piano'])->assertRedirect();
+        $this->actingAs(User::factory()->subscribed()->create())->post(route('quiz.start', $quiz), ['sound' => 'Piano'])->assertRedirect();
         $member = $this->get(route('quiz.play', $quiz))->assertOk()->viewData('page')['props'];
         $this->assertNotEmpty($member['question']['notes']);
         $this->assertSame(array_fill(0, count($member['question']['notes']), 0.0), array_column($member['question']['notes'], 'offset'));

@@ -63,7 +63,7 @@ class SiteSettingsTest extends TestCase
 
     public function test_non_admin_cannot_change_site_settings(): void
     {
-        $member = User::factory()->create();
+        $member = User::factory()->subscribed()->create();
 
         $this->actingAs($member)->get(route('admin.site-settings.index'))->assertForbidden();
         $this->actingAs($member)->put(route('admin.site-settings.update'), ['apps_available' => true])->assertForbidden();

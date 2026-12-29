@@ -78,7 +78,7 @@ class ChallengeFlowTest extends TestCase
         $props = $this->get(route('quiz.history-review', $session))->viewData('page')['props'];
         $this->assertSame($challenge->shareUrl(), $props['challenge_url']);
 
-        $this->actingAs(User::factory()->create())
+        $this->actingAs(User::factory()->subscribed()->create())
             ->post(route('quiz.history-challenge', $session))
             ->assertNotFound();
     }

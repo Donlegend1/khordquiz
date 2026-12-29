@@ -13,7 +13,7 @@ const features = [
         description:
             tk('Every question starts with a sound. Press play, then name the note, interval, chord or progression you hear.'),
         points: [tk('25 questions in every quiz'), tk('Instant feedback after each answer'), tk('Multi-select questions for chord extensions')],
-        image: '/images/app-quiz.png',
+        image: '/images/app-quiz.webp',
         alt: tk('Quiz screen asking to recognise a chord progression and pick each chord quality'),
     },
     {
@@ -38,7 +38,8 @@ const features = [
             tk('Grand piano, Rhodes, Harpejji, violin, choir and more'),
             tk('Choose from the sounds available for each quiz'),
         ],
-        image: '/images/app-sounds-current.png',
+        image: '/images/app-sounds-current.webp',
+        imageSize: [780, 1696],
         alt: tk('Updated sound picker with seven instrument families, colored instrument icons and Harpejji selected'),
         callout: <SoundCallout />,
     },
@@ -52,7 +53,8 @@ const features = [
             tk('Replay the question while you review'),
             tk('Use Previous, Next or jump to a question'),
         ],
-        image: '/images/app-major-extension-review.png',
+        image: '/images/app-major-extension-review.webp',
+        imageSize: [780, 2000],
         alt: tk('Major Chord Extensions answer review with replay controls and the correct extension choices highlighted'),
         callout: <ReviewCallout />,
     },
@@ -62,7 +64,7 @@ const features = [
         description:
             tk('KhordQuiz spots the pairs you keep mixing up — like hearing a Major chord but picking Augmented — so you know exactly what to listen for next time.'),
         points: [tk('Your most-confused pairs, ranked by how often you mix them up'), tk('Every missed question saved to a replay list'), tk('One tap from Progress — no digging through quizzes')],
-        image: '/images/app-confused.png',
+        image: '/images/app-confused.webp',
         alt: tk('Most confused screen showing answer pairs mixed up most often, with a Review mistakes button'),
         callout: <MistakeCallout />,
     },
@@ -76,7 +78,8 @@ const features = [
             tk('Continue a quiz from where you left off'),
             tk('Compare Needs work with your Strongest results'),
         ],
-        image: '/images/app-progress-current.png',
+        image: '/images/app-progress-current.webp',
+        imageSize: [780, 2000],
         alt: tk('Updated Progress page showing accuracy, practice totals, Continue and Today’s goal'),
         callout: <ProgressCallout />,
     },
@@ -86,7 +89,7 @@ const features = [
         description:
             tk('Compete with other students. Your rank stays on screen, along with how many points it takes to pass the next player.'),
         points: [tk('This week and all-time rankings'), tk('A podium for the top three players'), tk('Points needed to pass the next player')],
-        image: '/images/app-leaderboard.png',
+        image: '/images/app-leaderboard.webp',
         alt: tk('Leaderboard screen showing your rank and the top players this week'),
     },
     {
@@ -94,7 +97,7 @@ const features = [
         title: tk('Learn in your language.'),
         description: tk('Use KhordQuiz in the language you are most comfortable with, so nothing gets in the way of training your ear.'),
         points: [tk('Available in :languages and more'), tk('Switch any time from Settings'), tk('Light and dark mode, too')],
-        image: '/images/app-settings.png',
+        image: '/images/app-settings.webp',
         alt: tk('Settings screen with appearance, language and practice options'),
         callout: <LanguageCallout />,
     },
@@ -104,7 +107,7 @@ const features = [
         description:
             tk('Finish any quiz and send it as a challenge. Your friend plays the same quiz, and you both see who came out on top.'),
         points: [tk('Send a challenge after any quiz'), tk('See whose turn it is at a glance'), tk('Track your wins, losses and win rate')],
-        image: '/images/app-challenges.png',
+        image: '/images/app-challenges.webp',
         alt: tk('Challenges screen showing wins, losses and challenges from friends'),
     },
 ];
@@ -138,7 +141,7 @@ export default function Features() {
     );
 }
 
-function FeatureRow({ tag, title, description, points, image, alt, callout, visual, reversed }) {
+function FeatureRow({ tag, title, description, points, image, imageSize, alt, callout, visual, reversed }) {
     const t = useTrans();
 
     return (
@@ -168,6 +171,7 @@ function FeatureRow({ tag, title, description, points, image, alt, callout, visu
             >
                 <PhoneFrame
                     src={image}
+                    imageSize={imageSize}
                     alt={t(alt)}
                     className={`mx-auto mt-10 w-[220px] sm:w-[240px] ${callout ? 'opacity-60' : ''}`}
                 />
@@ -240,7 +244,7 @@ function SoundCallout() {
     return (
         <div className={`${calloutClass} top-[120px] p-2.5 sm:top-[130px]`} aria-hidden="true">
             <p className="mb-2 px-2 text-sm font-semibold text-neutral-800">{t('Choose your instrument')}</p>
-            <img src="/images/app-sound-options-current.png" alt="" width="700" height="384" className="h-auto w-[260px] rounded-xl sm:w-[300px]" loading="lazy" />
+            <img src="/images/app-sound-options-current.webp" alt="" width="700" height="406" className="h-auto w-[260px] rounded-xl sm:w-[300px]" loading="lazy" />
         </div>
     );
 }
@@ -251,7 +255,7 @@ function ReviewCallout() {
     return (
         <div className={`${calloutClass} top-9 w-[280px] p-2.5 sm:w-[300px]`} aria-hidden="true">
             <p className="mb-2 px-2 text-sm font-semibold text-neutral-800">{t('Compare your answers')}</p>
-            <img src="/images/app-major-extension-comparison.png" alt="" className="h-auto w-full rounded-xl" loading="lazy" />
+            <img src="/images/app-major-extension-comparison.webp" alt="" width="632" height="834" className="h-auto w-full rounded-xl" loading="lazy" />
         </div>
     );
 }
@@ -262,7 +266,7 @@ function ProgressCallout() {
     return (
         <div className={`${calloutClass} top-[150px] w-[280px] p-2.5 sm:w-[340px]`} aria-hidden="true">
             <p className="mb-2 px-2 text-sm font-semibold text-neutral-800">{t('Your practice at a glance')}</p>
-            <img src="/images/app-progress-summary-current.png" alt="" className="h-auto w-full rounded-xl" loading="lazy" />
+            <img src="/images/app-progress-summary-current.webp" alt="" width="1842" height="528" className="h-auto w-full rounded-xl" loading="lazy" />
         </div>
     );
 }
@@ -279,7 +283,7 @@ function MistakeCallout() {
                 style={{
                     width,
                     height: crop.h * scale,
-                    backgroundImage: 'url(/images/app-confused.png)',
+                    backgroundImage: 'url(/images/app-confused.webp)',
                     backgroundSize: `${589 * scale}px auto`,
                     backgroundPosition: `-${crop.x * scale}px -${crop.y * scale}px`,
                 }}

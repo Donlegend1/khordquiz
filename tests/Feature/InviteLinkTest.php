@@ -26,7 +26,7 @@ class InviteLinkTest extends TestCase
 
     public function test_non_admin_cannot_manage_invite_links(): void
     {
-        $member = User::factory()->create();
+        $member = User::factory()->subscribed()->create();
 
         $this->actingAs($member)->get(route('admin.invite-links.index'))->assertForbidden();
         $this->actingAs($member)->post(route('admin.invite-links.store'), ['name' => 'Promo', 'months' => 3])->assertForbidden();

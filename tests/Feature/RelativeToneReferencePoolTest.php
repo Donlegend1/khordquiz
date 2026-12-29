@@ -32,7 +32,7 @@ class RelativeToneReferencePoolTest extends TestCase
         $pool = (new ReferenceAudioTracks)->pool($tracks);
         $this->assertCount(7, $pool);
         $this->assertCount(21, $tracks);
-        $this->actingAs(User::factory()->create(['default_instrument' => 'Upright Piano']));
+        $this->actingAs(User::factory()->subscribed()->create(['default_instrument' => 'Upright Piano']));
         foreach (['Piano' => 'piano/do-c4.wav', 'Upright Piano' => 'upright-piano/do-c4.wav', 'Bass Guitar' => 'bass-guitar/do-c2.wav'] as $sound => $file) {
             $response = $this->getJson(route('quiz.reference-audio-clip', [$quiz, $pool[0]['id']]).'?sound='.urlencode($sound))->assertOk();
             $notes = $response->json('clip.notes');

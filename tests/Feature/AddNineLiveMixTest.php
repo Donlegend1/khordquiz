@@ -100,7 +100,7 @@ class AddNineLiveMixTest extends TestCase
         $preview = collect($props['quiz']['questions'][0]['missing_instrument_previews'])->firstWhere('sound', 'Piano');
         $this->assertNotNull($preview);
         $this->assertStringContainsString('/do-c4.wav', $preview['notes'][0]['url']);
-        $this->actingAs(User::factory()->create())->post(route('quiz.start', $quiz), ['sound' => 'Piano'])->assertRedirect();
+        $this->actingAs(User::factory()->subscribed()->create())->post(route('quiz.start', $quiz), ['sound' => 'Piano'])->assertRedirect();
         $notes = $this->get(route('quiz.play', $quiz))->assertOk()->viewData('page')['props']['question']['notes'];
         $this->assertSame($preview['notes'], $notes);
         $this->assertSame('Major', $question->fresh()->answer);

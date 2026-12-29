@@ -28,7 +28,7 @@ class PracticeAgainTest extends TestCase
 
     public function test_latest_completed_result_is_independent_per_level_and_follows_admin_difficulty(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->subscribed()->create();
         $beginner = Quiz::factory()->create(['difficulty' => 'Beginner']);
         $intermediate = Quiz::factory()->create(['difficulty' => 'Intermediate']);
         $advanced = Quiz::factory()->create(['difficulty' => 'Advanced']);
@@ -50,7 +50,7 @@ class PracticeAgainTest extends TestCase
 
     public function test_new_completion_replaces_the_old_one_and_exactly_forty_hides_without_falling_back(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->subscribed()->create();
         $first = Quiz::factory()->create(['difficulty' => 'Beginner']);
         $next = Quiz::factory()->create(['difficulty' => 'Beginner']);
         $this->recordResult($user, $first, 0, 25, 10);
@@ -59,12 +59,12 @@ class PracticeAgainTest extends TestCase
         $this->assertSame($next->slug, $this->paths($user)['Beginner']['practiceAgain']['slug']);
         $this->recordResult($user, $next, 10, 25);
         $this->assertNull($this->paths($user)['Beginner']['practiceAgain']);
-        $this->assertNull($this->paths(User::factory()->create())['Beginner']['practiceAgain']);
+        $this->assertNull($this->paths(User::factory()->subscribed()->create())['Beginner']['practiceAgain']);
     }
 
     public function test_raw_threshold_and_stable_completion_tie_break_are_used(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->subscribed()->create();
         $quiz = Quiz::factory()->create(['difficulty' => 'Beginner']);
         $this->recordResult($user, $quiz, 400, 1000);
         $latest = $this->recordResult($user, $quiz, 399, 1000);
@@ -74,7 +74,7 @@ class PracticeAgainTest extends TestCase
     public function test_completed_answers_are_reviewable_after_retry_and_private_to_the_member(): void
     {
         Storage::fake('public');
-        $user = User::factory()->create(['default_instrument' => 'Piano']);
+        $user = User::factory()->subscribed()->create(['default_instrument' => 'Piano']);
         $quiz = Quiz::factory()->create(['title' => 'Find the Note', 'category' => 'Relative Pitch', 'difficulty' => 'Beginner', 'question_count' => 1]);
         QuizQuestion::factory()->create(['quiz_id' => $quiz->id, 'choices' => ['Do', 'Re'], 'answer' => 'Do']);
         $this->actingAs($user)->post(route('quiz.start', $quiz), ['sound' => 'Piano'])->assertRedirect();
@@ -91,13 +91,13 @@ class PracticeAgainTest extends TestCase
         $this->assertSame('Do', $review['review'][0]['answer']);
         $this->assertSame('Piano', $review['result']['sound']);
         $this->assertSame(route('quiz.history-review', $session), $this->paths($user)['Beginner']['practiceAgain']['reviewUrl']);
-        $this->actingAs(User::factory()->create())->get(route('quiz.history-review', $session))->assertNotFound();
+        $this->actingAs(User::factory()->subscribed()->create())->get(route('quiz.history-review', $session))->assertNotFound();
     }
 
     public function test_multiple_retries_preserve_separate_answer_snapshots_even_after_question_changes(): void
     {
         Storage::fake('public');
-        $user = User::factory()->create(['default_instrument' => 'Piano']);
+        $user = User::factory()->subscribed()->create(['default_instrument' => 'Piano']);
         $quiz = Quiz::factory()->create(['title' => 'Find the Note', 'category' => 'Relative Pitch', 'question_count' => 1]);
         $question = QuizQuestion::factory()->create(['quiz_id' => $quiz->id, 'answer' => 'Do']);
         $this->actingAs($user);
@@ -123,7 +123,7 @@ class PracticeAgainTest extends TestCase
 
     public function test_older_summary_only_result_is_honest_about_unavailable_answer_details(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->subscribed()->create();
         $quiz = Quiz::factory()->create();
         $session = $this->recordResult($user, $quiz, 0, 25);
         $props = $this->actingAs($user)->get(route('quiz.history-review', $session))->assertOk()->viewData('page')['props'];
@@ -136,7 +136,7 @@ class PracticeAgainTest extends TestCase
     {
         Storage::fake('public');
         $this->freezeTime();
-        $user = User::factory()->create(['default_instrument' => 'Piano']);
+        $user = User::factory()->subscribed()->create(['default_instrument' => 'Piano']);
         $quiz = Quiz::factory()->create(['title' => 'Find the Note', 'category' => 'Relative Pitch', 'difficulty' => 'Beginner', 'question_count' => 1]);
         QuizQuestion::factory()->create(['quiz_id' => $quiz->id, 'answer' => 'Do']);
         $this->actingAs($user);

@@ -24,7 +24,7 @@ class ForYouTest extends TestCase
 
     public function test_published_lessons_follow_catalog_order_and_show_the_next_nine(): void
     {
-        $member = User::factory()->create();
+        $member = User::factory()->subscribed()->create();
         $titles = array_slice(QuizCatalog::subcategories('Relative Pitch'), 0, 12);
         foreach (array_reverse($titles) as $title) {
             Quiz::factory()->create(['title' => $title, 'slug' => Str::slug($title), 'category' => 'Relative Pitch']);
@@ -59,7 +59,7 @@ class ForYouTest extends TestCase
 
     public function test_path_advances_past_completed_lessons_for_this_member_only(): void
     {
-        $member = User::factory()->create();
+        $member = User::factory()->subscribed()->create();
         $first = Quiz::factory()->create(['title' => 'Find the Note', 'category' => 'Relative Pitch']);
         $second = Quiz::factory()->create(['title' => 'Find the Pitch', 'category' => 'Relative Pitch']);
         $third = Quiz::factory()->create(['title' => 'Relative Tone Pitch #1', 'category' => 'Relative Pitch']);
@@ -79,7 +79,7 @@ class ForYouTest extends TestCase
 
     public function test_completed_path_has_no_next_lesson(): void
     {
-        $member = User::factory()->create();
+        $member = User::factory()->subscribed()->create();
         $quiz = Quiz::factory()->create();
         QuizAttempt::factory()->create(['user_id' => $member->id, 'quiz_id' => $quiz->id, 'status' => QuizAttempt::STATUS_COMPLETED]);
 
@@ -93,7 +93,7 @@ class ForYouTest extends TestCase
 
     public function test_finishing_the_up_next_quiz_promotes_the_next_lesson_and_refills_the_list(): void
     {
-        $member = User::factory()->create();
+        $member = User::factory()->subscribed()->create();
         $titles = array_slice(QuizCatalog::subcategories('Relative Pitch'), 0, 12);
         $lessons = collect($titles)->map(fn (string $title) => Quiz::factory()->create([
             'title' => $title,
@@ -129,7 +129,7 @@ class ForYouTest extends TestCase
 
     public function test_retrying_a_finished_quiz_does_not_put_it_back_in_the_learning_path_even_with_zero_score(): void
     {
-        $member = User::factory()->create();
+        $member = User::factory()->subscribed()->create();
         $first = Quiz::factory()->create(['title' => 'Find the Note', 'slug' => 'find-the-note', 'category' => 'Relative Pitch']);
         $second = Quiz::factory()->create(['title' => 'Find the Pitch', 'slug' => 'find-the-pitch', 'category' => 'Relative Pitch']);
         QuizAttempt::factory()->create([
@@ -154,7 +154,7 @@ class ForYouTest extends TestCase
 
     public function test_other_members_completed_sessions_do_not_change_the_path(): void
     {
-        $member = User::factory()->create();
+        $member = User::factory()->subscribed()->create();
         $quiz = Quiz::factory()->create();
         QuizSession::query()->create([
             'user_id' => User::factory()->create()->id,
@@ -172,7 +172,7 @@ class ForYouTest extends TestCase
 
     public function test_old_preview_urls_redirect_to_the_selected_lesson_for_every_category(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->subscribed()->create());
 
         foreach (Quiz::CATEGORIES as $category) {
             $quiz = Quiz::factory()->create(['category' => $category]);

@@ -17,7 +17,7 @@ class QuizHistoryProgressTest extends TestCase
 
     public function test_retry_keeps_completed_count_accuracy_recent_results_and_achievements(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->subscribed()->create();
         $quiz = Quiz::factory()->create(['question_count' => 25]);
         $time = now()->subHour();
         QuizSession::create(['user_id' => $user->id, 'slug' => $quiz->slug, 'correct' => 25, 'total' => 25, 'played_at' => $time]);
@@ -34,12 +34,12 @@ class QuizHistoryProgressTest extends TestCase
         $this->assertSame(25, $progress['overall']['answered']);
         $this->assertSame(100, $progress['overall']['accuracy']);
         $this->assertCount(1, $progress['strongest']);
-        $this->assertCount(0, QuizHistory::completed(User::factory()->create()));
+        $this->assertCount(0, QuizHistory::completed(User::factory()->subscribed()->create()));
     }
 
     public function test_history_uses_original_totals_and_counts_distinct_quizzes_across_retries(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->subscribed()->create();
         $quiz = Quiz::factory()->create(['question_count' => 50]);
         foreach ([20, 10] as $index => $correct) {
             QuizSession::create(['user_id' => $user->id, 'slug' => $quiz->slug, 'correct' => $correct, 'total' => 25, 'played_at' => now()->subDays($index)]);
@@ -54,7 +54,7 @@ class QuizHistoryProgressTest extends TestCase
 
     public function test_progress_shows_the_members_own_most_confused_pairs(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->subscribed()->create();
         $answers = [['Eb', 'E', false], ['Eb', 'E', false], ['F', 'F#', false], ['E', 'E', true]];
         foreach ($answers as [$picked, $answer, $correct]) {
             QuizAnswer::create(['user_id' => $user->id, 'slug' => 'notes', 'answer' => $answer, 'picked' => $picked, 'correct' => $correct, 'kind' => 'single', 'answered_at' => now()]);
@@ -67,8 +67,8 @@ class QuizHistoryProgressTest extends TestCase
 
     public function test_reset_clears_archived_completion_for_only_the_current_user(): void
     {
-        $user = User::factory()->create();
-        $other = User::factory()->create();
+        $user = User::factory()->subscribed()->create();
+        $other = User::factory()->subscribed()->create();
         foreach ([$user, $other] as $member) {
             QuizSession::create(['user_id' => $member->id, 'slug' => 'test', 'correct' => 1, 'total' => 1, 'played_at' => now()]);
         }

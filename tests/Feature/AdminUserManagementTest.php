@@ -17,7 +17,7 @@ class AdminUserManagementTest extends TestCase
 
     public function test_non_admin_cannot_view_the_users_list(): void
     {
-        $member = User::factory()->create();
+        $member = User::factory()->subscribed()->create();
 
         $this->actingAs($member)->get(route('admin.users.index'))->assertForbidden();
     }
@@ -116,7 +116,7 @@ class AdminUserManagementTest extends TestCase
 
     public function test_suspending_an_already_logged_in_member_logs_them_out_on_next_request(): void
     {
-        $member = User::factory()->create();
+        $member = User::factory()->subscribed()->create();
 
         $this->actingAs($member)->get(route('dashboard'))->assertOk();
 
@@ -144,7 +144,7 @@ class AdminUserManagementTest extends TestCase
     {
         $admin = User::factory()->admin()->create();
         $member = User::factory()->create(['language' => 'German', 'default_instrument' => 'Violin']);
-        $other = User::factory()->create();
+        $other = User::factory()->subscribed()->create();
         $quiz = Quiz::factory()->create();
         foreach (range(1, 21) as $index) {
             QuizSession::create(['user_id' => $member->id, 'slug' => $quiz->slug, 'correct' => 20,

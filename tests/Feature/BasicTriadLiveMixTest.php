@@ -82,7 +82,7 @@ class BasicTriadLiveMixTest extends TestCase
         $preview = collect($props['quiz']['questions'][0]['missing_instrument_previews'])->firstWhere('sound', 'Piano');
         $this->assertNotNull($preview);
         $this->assertStringContainsString('/asharp.wav', $preview['notes'][1]['url']);
-        $this->actingAs(User::factory()->create())->post(route('quiz.start', $quiz), ['sound' => 'Piano'])->assertRedirect();
+        $this->actingAs(User::factory()->subscribed()->create())->post(route('quiz.start', $quiz), ['sound' => 'Piano'])->assertRedirect();
         $notes = $this->get(route('quiz.play', $quiz))->assertOk()->viewData('page')['props']['question']['notes'];
         $this->assertSame($preview['notes'], $notes);
         $this->assertSame('Suspended', $question->fresh()->answer);

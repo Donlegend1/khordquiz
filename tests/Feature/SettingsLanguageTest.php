@@ -14,7 +14,7 @@ class SettingsLanguageTest extends TestCase
     public function test_german_and_dutch_can_be_saved_and_loaded_in_settings(): void
     {
         foreach (['Deutsch', 'Nederlands'] as $language) {
-            $user = User::factory()->create(['language' => 'English']);
+            $user = User::factory()->subscribed()->create(['language' => 'English']);
             $this->assertContains($language, QuizCatalog::LANGUAGES);
 
             $this->actingAs($user)->from(route('settings'))
@@ -29,7 +29,7 @@ class SettingsLanguageTest extends TestCase
 
     public function test_unsupported_language_does_not_replace_the_saved_language(): void
     {
-        $user = User::factory()->create(['language' => 'Deutsch']);
+        $user = User::factory()->subscribed()->create(['language' => 'Deutsch']);
         $this->actingAs($user)->patch(route('settings.language'), ['language' => 'invalid'])
             ->assertSessionHasErrors('language');
         $this->assertSame('Deutsch', $user->fresh()->language);

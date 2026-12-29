@@ -6,6 +6,7 @@ use App\Models\QuestionReport;
 use App\Models\SupportMessage;
 use App\Models\UserPreference;
 use App\Support\Locales;
+use App\Support\Seo\PublicPages;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -42,6 +43,8 @@ class HandleInertiaRequests extends Middleware
             // useTrans() hook (resources/js/lib/i18n.js). Keys are the English copy.
             'locale' => app()->getLocale(),
             'translations' => fn () => Locales::translations(app()->getLocale()),
+            // Title, description and share tags of a public page; null on every other page.
+            'seo' => fn () => PublicPages::metadata($request->route()?->getName()),
             'flash' => [
                 'success' => $request->session()->get('success'),
             ],

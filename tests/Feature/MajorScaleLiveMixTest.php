@@ -149,7 +149,7 @@ class MajorScaleLiveMixTest extends TestCase
         }
         $this->assertDatabaseMissing('quiz_questions', ['id' => $old->id]);
         $this->assertDatabaseMissing('quiz_attempts', ['id' => $oldAttempt->id]);
-        $this->actingAs(User::factory()->create())->post(route('quiz.start', $quiz))->assertRedirect();
+        $this->actingAs(User::factory()->subscribed()->create())->post(route('quiz.start', $quiz))->assertRedirect();
         $attempt = $quiz->attempts()->firstOrFail();
         $this->assertCount(25, $attempt->question_sequence);
         $this->assertEqualsCanonicalizing([3, 3, 3, 4, 4, 4, 4], array_values(array_count_values($attempt->question_sequence)));

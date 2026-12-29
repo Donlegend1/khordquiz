@@ -46,7 +46,7 @@ class ChordNamingRulesTest extends TestCase
         $quiz = Quiz::factory()->create(['title' => 'Chord naming', 'category' => 'Chord Naming', 'question_count' => 1]);
         $question = QuizQuestion::factory()->create(['quiz_id' => $quiz->id, 'answer' => 'Dominant|9|None']);
         $bare = QuizQuestion::factory()->create(['quiz_id' => $quiz->id, 'position' => 2, 'answer' => 'Major||None']);
-        $this->actingAs(User::factory()->create())->post(route('quiz.start', $quiz))->assertRedirect();
+        $this->actingAs(User::factory()->subscribed()->create())->post(route('quiz.start', $quiz))->assertRedirect();
         $attempt = QuizAttempt::where('quiz_id', $quiz->id)->firstOrFail();
         $this->assertSame([$question->id], $attempt->question_sequence);
         $this->post(route('quiz.answer', $quiz), ['choice' => 'v2|Major|♭7,9|None'])->assertRedirect();

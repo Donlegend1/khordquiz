@@ -16,7 +16,7 @@ class SavedQuizzesTest extends TestCase
 
     public function test_a_bookmarked_quiz_links_straight_to_that_quiz(): void
     {
-        $member = User::factory()->create();
+        $member = User::factory()->subscribed()->create();
         $title = QuizCatalog::subcategories('Relative Pitch')[0];
         $quiz = Quiz::factory()->create(['title' => $title, 'slug' => Str::slug($title), 'category' => 'Relative Pitch']);
 

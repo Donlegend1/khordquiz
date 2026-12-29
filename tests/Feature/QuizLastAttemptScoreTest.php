@@ -29,14 +29,14 @@ class QuizLastAttemptScoreTest extends TestCase
     {
         $quiz = $this->quiz();
         QuizAttempt::factory()->create(['quiz_id' => $quiz->id, 'status' => QuizAttempt::STATUS_COMPLETED, 'correct_answers' => 25, 'completed_at' => now()]);
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->subscribed()->create());
         $this->assertNull($this->score($quiz));
     }
 
     public function test_completed_attempt_shows_a_percentage_including_zero(): void
     {
         $quiz = $this->quiz();
-        $user = User::factory()->create();
+        $user = User::factory()->subscribed()->create();
         $attempt = QuizAttempt::factory()->create(['quiz_id' => $quiz->id, 'user_id' => $user->id, 'status' => QuizAttempt::STATUS_COMPLETED, 'correct_answers' => 18, 'completed_at' => now()]);
         $this->actingAs($user);
         $this->assertSame(72, $this->score($quiz));
@@ -49,7 +49,7 @@ class QuizLastAttemptScoreTest extends TestCase
         $quiz = $this->quiz();
         $question = $quiz->questions()->create(['position' => 1, 'answer' => 'C', 'choices' => ['C'], 'prompt' => 'Identify the note.']);
         $question->audioVariants()->create(['sound' => 'Piano', 'audio_path' => 'test/piano.wav']);
-        $user = User::factory()->create();
+        $user = User::factory()->subscribed()->create();
         $attempt = QuizAttempt::factory()->create(['quiz_id' => $quiz->id, 'user_id' => $user->id, 'status' => QuizAttempt::STATUS_COMPLETED, 'correct_answers' => 20, 'completed_at' => now()]);
         $this->actingAs($user)->post(route('quiz.start', $quiz), ['sound' => 'Piano'])->assertRedirect();
         $this->assertSame(0, $attempt->fresh()->correct_answers);
@@ -62,7 +62,7 @@ class QuizLastAttemptScoreTest extends TestCase
     public function test_history_uses_the_latest_score_rather_than_the_highest(): void
     {
         $quiz = $this->quiz();
-        $user = User::factory()->create();
+        $user = User::factory()->subscribed()->create();
         foreach ([[25, now()->subDay()], [10, now()]] as [$correct, $playedAt]) {
             QuizSession::create(['user_id' => $user->id, 'slug' => $quiz->slug, 'correct' => $correct, 'total' => 25, 'played_at' => $playedAt]);
         }
@@ -72,7 +72,7 @@ class QuizLastAttemptScoreTest extends TestCase
 
     public function test_score_history_migration_preserves_an_existing_table(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->subscribed()->create();
         $session = QuizSession::create(['user_id' => $user->id, 'slug' => 'find-the-note', 'correct' => 18, 'total' => 25, 'played_at' => now()]);
         $migration = require database_path('migrations/2026_10_16_185959_create_quiz_sessions_table.php');
         $migration->up();

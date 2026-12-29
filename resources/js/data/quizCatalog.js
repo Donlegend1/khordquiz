@@ -2,6 +2,7 @@
 // learning paths from src/lib/learning-path.ts (in teaching order). Keep in sync when quizzes change.
 // `levels` stands for quizzes the app names "Level 1", "Level 2", …; `general` adds its "General" quiz.
 
+import categoryCopy from '@/data/site/categories.json';
 import { tk } from '@/lib/i18n';
 
 // Display strings are wrapped in tk() so the key extractor finds them; render them with t().
@@ -14,7 +15,7 @@ export const paths = [
         categories: [
             {
                 name: tk('Relative Pitch'),
-                description: tk('Compare notes to a reference tone, then find the key.'),
+                description: categoryCopy.categories['Relative Pitch'],
                 quizzes: [
                     tk('Find the Note'),
                     tk('Relative Tone Pitch #1'),
@@ -37,7 +38,7 @@ export const paths = [
             },
             {
                 name: tk('Intervals'),
-                description: tk('Learn to hear the distance between two notes.'),
+                description: categoryCopy.categories['Intervals'],
                 quizzes: [
                     tk('Melodic Diatonic Intervals'),
                     tk('Harmonic Diatonic Intervals'),
@@ -49,12 +50,12 @@ export const paths = [
             },
             {
                 name: tk('Basic Triads'),
-                description: tk('Hear triads in root position and every inversion, in all 12 keys.'),
+                description: categoryCopy.categories['Basic Triads'],
                 levels: 8,
             },
             {
                 name: tk('Melodic Dictation'),
-                description: tk('Listen to short melodies and identify the notes played.'),
+                description: categoryCopy.categories['Melodic Dictation'],
                 quizzes: [tk('3-Note Stepwise'), tk('3-Note with Skips'), tk('5-Note Melodies'), tk('Dual-tonic melodies'), tk('Chordal melodies')],
             },
         ],
@@ -65,23 +66,23 @@ export const paths = [
         categories: [
             {
                 name: tk('Add 9'),
-                description: tk('Hear the colour an added 9th or ♭9 brings to a chord.'),
+                description: categoryCopy.categories['Add 9'],
                 levels: 8,
             },
             {
                 name: tk('7th Degree Chords'),
-                description: tk('Recognise seventh chords by their position in a key.'),
+                description: categoryCopy.categories['7th Degree Chords'],
                 levels: 8,
             },
             {
                 name: tk('Secondary 7th Chords'),
-                description: tk('Hear secondary seventh chords and where they lead.'),
+                description: categoryCopy.categories['Secondary 7th Chords'],
                 levels: 8,
                 general: true,
             },
             {
                 name: tk('Chord Progressions'),
-                description: tk('From cadences and 2-5-1s to building whole progressions yourself.'),
+                description: categoryCopy.categories['Chord Progressions'],
                 quizzes: [
                     tk('Cadences'),
                     tk('Diatonic Progression #1'),
@@ -95,7 +96,7 @@ export const paths = [
             },
             {
                 name: tk('Scales'),
-                description: tk('Recognise the tonal modes by their sound.'),
+                description: categoryCopy.categories['Scales'],
                 quizzes: [
                     tk('Ionian and Lydian'),
                     tk('Dorian and Aeolian'),
@@ -128,34 +129,34 @@ export const paths = [
         categories: [
             {
                 name: tk('9th Degree Chords'),
-                description: tk('Identify ninth chords by their degree in a key.'),
+                description: categoryCopy.categories['9th Degree Chords'],
                 levels: 6,
             },
             {
                 name: tk('Secondary 9th Chords'),
-                description: tk('Hear secondary chords coloured with ninths.'),
+                description: categoryCopy.categories['Secondary 9th Chords'],
                 levels: 6,
                 general: true,
             },
             {
                 name: tk('11th Degree Chords'),
-                description: tk('Identify eleventh chords by their degree in a key.'),
+                description: categoryCopy.categories['11th Degree Chords'],
                 levels: 6,
             },
             {
                 name: tk('Secondary 11th Chords'),
-                description: tk('Hear secondary chords coloured with elevenths.'),
+                description: categoryCopy.categories['Secondary 11th Chords'],
                 levels: 6,
                 general: true,
             },
             {
                 name: tk('13th Degree Chords'),
-                description: tk('The fullest chords of all — identify thirteenths by ear.'),
+                description: categoryCopy.categories['13th Degree Chords'],
                 levels: 6,
             },
             {
                 name: tk('Chord Tone Recognition'),
-                description: tk('Identify the highlighted tone within a chord.'),
+                description: categoryCopy.categories['Chord Tone Recognition'],
                 quizzes: [
                     tk('Chord Tone Recognition #1'),
                     tk('Chord Tone Recognition #2'),
@@ -167,7 +168,7 @@ export const paths = [
             },
             {
                 name: tk('Major Chord Extensions'),
-                description: tk('Hear the extensions on major chords.'),
+                description: categoryCopy.categories['Major Chord Extensions'],
                 quizzes: [
                     tk('Major Chord Extentions · Level 1'),
                     tk('Major Chord Extentions · Level 2'),
@@ -186,7 +187,7 @@ export const paths = [
             },
             {
                 name: tk('Minor Chord Extensions'),
-                description: tk('Hear the extensions on minor chords.'),
+                description: categoryCopy.categories['Minor Chord Extensions'],
                 quizzes: [
                     tk('Minor Chord Extentions · Level 1'),
                     tk('Minor Chord Extentions · Level 2'),
@@ -205,7 +206,7 @@ export const paths = [
             },
             {
                 name: tk('Dominant Chord Extensions'),
-                description: tk('Hear the extensions on dominant chords.'),
+                description: categoryCopy.categories['Dominant Chord Extensions'],
                 quizzes: [
                     tk('Dominant Chord Extentions · Level 1'),
                     tk('Dominant Chord Extentions · Level 2'),
@@ -219,17 +220,17 @@ export const paths = [
             },
             {
                 name: tk('Chord Naming'),
-                description: tk('Identify chord qualities, extensions and omitted tones.'),
+                description: categoryCopy.categories['Chord Naming'],
                 quizzes: [tk('Chord Naming · Level 1'), tk('Chord Naming · Level 2'), tk('Chord Naming · Level 3'), tk('Chord Naming · Level 4'), tk('Chord Naming · Level 5'), tk('Chord Naming · Level 6')],
             },
             {
                 name: tk('Modal Harmony'),
-                description: tk('Explore modal colors with triads over a bass note.'),
+                description: categoryCopy.categories['Modal Harmony'],
                 quizzes: [tk('Modal Harmony #1'), tk('Modal Harmony #2'), tk('Modal Harmony #3'), tk('Modal Harmony #4'), tk('Modal Harmony #5'), tk('Modal Harmony #6'), tk('Modal Harmony #7'), tk('Modal Harmony #8')],
             },
             {
                 name: tk('Modal Voicings'),
-                description: tk('Recognise chord voicings built from different modes.'),
+                description: categoryCopy.categories['Modal Voicings'],
                 quizzes: [tk('Lydian Mode #1'), tk('Lydian Mode #2'), tk('Mixolydian Mode #1'), tk('Mixolydian Mode #2'), tk('Phrygian Mode #1'), tk('Phrygian Mode #2'), tk('Locrian Mode #1'), tk('Locrian Mode #2'), tk('Dorian Mode #1'), tk('Dorian Mode #2'), tk('Aeolian Mode #1'), tk('Aeolian Mode #2'), tk('Ionian Mode #1'), tk('Ionian Mode #2'), tk('Major Modes #1'), tk('Major Modes #2'), tk('Minor Modes #1'), tk('Minor Modes #2')],
             },
         ],

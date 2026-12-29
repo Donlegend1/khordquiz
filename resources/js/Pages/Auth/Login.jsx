@@ -1,7 +1,8 @@
 import Checkbox from '@/Components/Checkbox';
 import InputError from '@/Components/InputError';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Link, useForm } from '@inertiajs/react';
 import { useState } from 'react';
+import Seo from '@/Components/Site/Seo';
 import { useTrans } from '@/lib/i18n';
 
 const fieldClass = (error) =>
@@ -41,7 +42,7 @@ export default function Login({ status, canResetPassword, signupsOpen = true }) 
                 backgroundSize: '48px 48px, 48px 48px, 100% 100%',
             }}
         >
-            <Head title={t('Sign in')} />
+            <Seo title={t('Sign in')} />
 
             <main className="flex flex-1 items-center justify-center px-6 py-16">
                 <div className="w-full max-w-[520px] rounded-2xl border border-white bg-white/90 px-6 py-8 shadow-[0_18px_50px_-24px_rgba(17,24,39,0.35)] sm:px-8">

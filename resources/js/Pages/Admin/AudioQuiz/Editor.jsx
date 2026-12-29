@@ -370,6 +370,10 @@ function BulkKeyUploader({ quizId, choices }) {
                     onChange={(e) => setData('audio', Array.from(e.target.files ?? []))}
                     className="block w-full text-sm text-neutral-600 file:mr-3 file:rounded-md file:border-0 file:bg-neutral-100 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-neutral-800"
                 />
+                <p className="mt-1.5 text-xs text-neutral-500">
+                    Name each file after its recording and key, like ensemble_01_Db_major.wav. Every key of the same recording must share the first part, so
+                    quizzes can limit how often it repeats.
+                </p>
                 {data.audio.length > 0 && <p className="mt-1.5 text-xs text-neutral-500">{data.audio.length} file(s) selected.</p>}
                 {errors.audio && <p className="mt-1.5 text-sm text-brand">{errors.audio}</p>}
             </div>

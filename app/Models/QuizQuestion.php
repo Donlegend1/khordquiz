@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['quiz_id', 'position', 'prompt', 'choices', 'answer', 'audio_path', 'video_path', 'sound'])]
+#[Fillable(['quiz_id', 'position', 'prompt', 'choices', 'answer', 'audio_path', 'video_path', 'sound', 'source_recording'])]
 class QuizQuestion extends Model
 {
     /** @use HasFactory<QuizQuestionFactory> */
