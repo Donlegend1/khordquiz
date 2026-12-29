@@ -446,21 +446,6 @@ class QuizController extends Controller
             if ($this->isKeyFindingQuiz($quiz) || $quiz->title === 'Find the Pitch') {
                 $this->refreshRecordingSequence($request, $quiz, $attempt, $sound);
             }
-            if ($this->isKeyFindingQuiz($quiz) && $sound && $sound !== 'All') {
-                // Questions already answered stay; the rest are redrawn from
-                // the chosen recording type if any belong to another one.
-                $gradedCount = $attempt->stopped_at_question - 1;
-                if ($request->session()->has($this->feedbackSessionKey($attempt, $attempt->stopped_at_question))) {
-                    $gradedCount++;
-                }
-                $remainingIds = array_slice($attempt->question_sequence ?? [], $gradedCount);
-                if ($quiz->questions()->whereIn('id', $remainingIds)->where(fn ($query) => $query->whereNull('sound')->orWhere('sound', '!=', $sound))->exists()) {
-                    $attempt->question_sequence = array_merge(
-                        array_slice($attempt->question_sequence ?? [], 0, $gradedCount),
-                        array_slice($this->buildQuestionSequence($quiz, $sound), 0, max(0, $quiz->question_count - $gradedCount)),
-                    );
-                }
-            }
             // Resuming an in-progress attempt — the preview's sound picker is shown
             // (and re-choosable) every time, so pick up whatever's selected now
             // rather than leaving the attempt on whatever sound (or none) it had
@@ -1231,7 +1216,13 @@ class QuizController extends Controller
     private function buildQuestionSequence(Quiz $quiz, ?string $sound = null): array
     {
         $query = $quiz->questions();
-        if ($sound) {
+        if ($this->isKeyFindingQuiz($quiz)) {
+            // Key-finding clips carry their recording type on the question
+            // itself; "All" draws from every type.
+            if ($sound && $sound !== 'All') {
+                $query->where('sound', $sound);
+            }
+        } elseif ($sound) {
             $withSound = (clone $query)->whereHas('audioVariants', fn ($q) => $q->where('sound', $sound));
             if ($withSound->exists()) {
                 $query = $withSound;
@@ -1325,11 +1316,6 @@ class QuizController extends Controller
     // was fixed could submit a sound whose Play button would silently do
     // nothing for the whole attempt. Falls back to the first option that
     // genuinely has audio, not just the static list's first entry.
-    private function isKeyFindingQuiz(Quiz $quiz): bool
-    {
-        return in_array($quiz->title, ['Find the Key #1', 'Find the Key #2'], true);
-    }
-
     private function resolveSound(Request $request, Quiz $quiz): ?string
     {
         $options = QuizCatalog::soundsFor($quiz->category, $quiz->title);
@@ -1362,6 +1348,10 @@ class QuizController extends Controller
 
     private function quizHasAudioFor(Quiz $quiz, string $sound): bool
     {
+        if ($this->isKeyFindingQuiz($quiz)) {
+            return $quiz->questions()->when($sound !== 'All', fn ($query) => $query->where('sound', $sound))->exists();
+        }
+
         if ($quiz->title === 'Find the Pitch') {
             return $quiz->questions()->get()->contains(
                 fn (QuizQuestion $question) => $this->liveNotesFromAnswer($quiz, $question, $sound) !== null
@@ -1758,10 +1748,14 @@ class QuizController extends Controller
                 // Find the Key #2 restricts this to just the reference note — every
                 // other key is deliberately muted. Still empty for every other quiz,
                 // so the keyboard stays silent on tap there, same as before.
-                'keyboard_audio' => $quiz->title === 'Find the Pitch'
-                    ? $this->pitchKeyboardAudioMap($attempt->sound)
-                    : ($this->keyboardAudioMap($quiz, $attempt->sound)
-                        ?: $this->defaultInstrumentKeyboardAudio($request, $referenceNote)),
+                'keyboard_audio' => match ($quiz->title) {
+                    'Find the Pitch' => $this->pitchKeyboardAudioMap($attempt->sound),
+                    // Never this quiz's own pool: its answers are key names, so
+                    // keyboardAudioMap() would map each key to a song clip.
+                    'Find the Key #1', 'Find the Key #2' => $this->defaultInstrumentKeyboardAudio($request, $referenceNote),
+                    default => $this->keyboardAudioMap($quiz, $attempt->sound)
+                        ?: $this->defaultInstrumentKeyboardAudio($request, $referenceNote),
+                },
                 // Which key the keyboard highlights as the reference note (Find the
                 // Key #2 only) — shuffled fresh per question, not a fixed "G".
                 'reference_note' => $referenceNote,
