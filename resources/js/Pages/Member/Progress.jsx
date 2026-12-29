@@ -1,6 +1,6 @@
-import { activeMistakes, mistakeAnswerLabel, mistakeId, mistakeStorageKey, readClearedMistakes } from '@/lib/sampleMistakes';
+import { mistakeAnswerLabel } from '@/lib/mistakes';
 import AppShell from '@/Layouts/AppShell';
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import { scoreTone } from '@/lib/scoreColor';
 import { useTrans } from '@/lib/i18n';
@@ -176,8 +176,6 @@ export default function Progress({
     recentQuizzes,
 }) {
     const t = useTrans();
-    const memberId = usePage().props.auth?.user?.id;
-    const confusions = activeMistakes(readClearedMistakes(mistakeStorageKey(memberId))).slice(0, 3);
     const goalRemaining = Math.max(0, goal.target - goal.done);
     const goalPercent = goal.target > 0 ? Math.min(100, Math.round((goal.done / goal.target) * 100)) : 0;
     const goalTone = goalPercent <= 30 ? 'bg-brand' : goalPercent <= 65 ? 'bg-amber-500' : 'bg-emerald-600';
@@ -304,7 +302,7 @@ export default function Progress({
 
                     <ul className="mt-3 space-y-2.5">
                         {confusions.map((item) => (
-                            <li key={mistakeId(item)} className="rounded-2xl bg-[#FBEDEC] px-4 py-3 text-sm text-neutral-800 [.dark_&]:bg-[#202024] [.dark_&]:!text-[#E4E4E7]">
+                            <li key={`${item.picked}|${item.answer}`} className="rounded-2xl bg-[#FBEDEC] px-4 py-3 text-sm text-neutral-800 [.dark_&]:bg-[#202024] [.dark_&]:!text-[#E4E4E7]">
                                 {t('You picked :picked when it was :answer')
                                     .split(/(:picked|:answer)/)
                                     .map((part, i) =>
@@ -323,7 +321,6 @@ export default function Progress({
                         ))}
                     </ul>
                 </section>
-            )}
 
             <section className="mt-6 rounded-2xl border border-black/5 bg-white p-5 sm:p-6">
                 <div className="flex items-baseline justify-between">

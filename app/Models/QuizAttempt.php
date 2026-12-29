@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable([
     'user_id',
     'quiz_id',
+    'challenge_id',
     'status',
     'stopped_at_question',
     'question_sequence',
@@ -53,6 +54,12 @@ class QuizAttempt extends Model
     public function quiz(): BelongsTo
     {
         return $this->belongsTo(Quiz::class);
+    }
+
+    /** The received challenge this run is replaying, if any. */
+    public function challenge(): BelongsTo
+    {
+        return $this->belongsTo(Challenge::class);
     }
 
     public function answers(): HasMany

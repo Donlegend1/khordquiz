@@ -39,14 +39,15 @@ class ProfileSetupController extends Controller
     public function update(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'avatar' => ['required', 'string', 'in:' . implode(',', User::AVATARS)],
-            'skill_level' => ['required', 'string', 'in:' . implode(',', User::SKILL_LEVELS)],
-            'language' => ['required', 'string', 'in:' . implode(',', Locales::labels())],
-            'default_instrument' => ['required', 'string', 'in:' . implode(',', QuizCatalog::allInstruments())],
+            'avatar' => ['required', 'string', 'in:'.implode(',', User::AVATARS)],
+            'skill_level' => ['required', 'string', 'in:'.implode(',', User::SKILL_LEVELS)],
+            'language' => ['required', 'string', 'in:'.implode(',', Locales::labels())],
+            'default_instrument' => ['required', 'string', 'in:'.implode(',', QuizCatalog::allInstruments())],
         ]);
 
         $request->user()->update($data);
 
-        return redirect()->route('dashboard');
+        // Back to a page they were sent to before signing up, like a challenge link.
+        return redirect()->intended(route('dashboard'));
     }
 }

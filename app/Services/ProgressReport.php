@@ -227,24 +227,7 @@ class ProgressReport
      */
     public function mistakes($answers, ?Carbon $now = null): array
     {
-        $now ??= now();
-        $open = [];
-
-        foreach ($answers as $answer) {
-            if ($answer->kind !== 'single') {
-                continue;
-            }
-            $key = $answer->slug.'|'.$answer->answer;
-            if ($answer->correct) {
-                unset($open[$key]);
-            } else {
-                $open[$key] = $answer;
-            }
-        }
-
-        $cutoff = $now->copy()->subDays(30);
-        $mistakes = array_values(array_filter($open, fn (QuizAnswer $answer) => $answer->answered_at >= $cutoff));
-        usort($mistakes, fn (QuizAnswer $a, QuizAnswer $b) => $b->answered_at <=> $a->answered_at);
+        $mistakes = array_column($this->openMistakes($answers, $now), 'latest');
 
         return array_map(function (QuizAnswer $answer) {
             $quiz = MobileCatalog::find($answer->slug);
@@ -258,6 +241,39 @@ class ProgressReport
                 'quiz' => $quiz,
             ];
         }, array_slice($mistakes, 0, 10));
+    }
+
+    /**
+     * Every question still missed: wrong on its latest try within the last
+     * 30 days. Answering it correctly later (in a quiz or a mistakes review)
+     * closes it. `misses` counts the wrong tries since it was last right.
+     * Newest first.
+     *
+     * @param  Collection<int, QuizAnswer>  $answers  in answered_at order
+     * @return list<array{latest: QuizAnswer, misses: int}>
+     */
+    public function openMistakes($answers, ?Carbon $now = null): array
+    {
+        $now ??= now();
+        $open = [];
+
+        foreach ($answers as $answer) {
+            if ($answer->kind !== 'single') {
+                continue;
+            }
+            $key = $answer->slug.'|'.$answer->answer;
+            if ($answer->correct) {
+                unset($open[$key]);
+            } else {
+                $open[$key] = ['latest' => $answer, 'misses' => ($open[$key]['misses'] ?? 0) + 1];
+            }
+        }
+
+        $cutoff = $now->copy()->subDays(30);
+        $mistakes = array_values(array_filter($open, fn (array $mistake) => $mistake['latest']->answered_at >= $cutoff));
+        usort($mistakes, fn (array $a, array $b) => $b['latest']->answered_at <=> $a['latest']->answered_at);
+
+        return $mistakes;
     }
 
     /**

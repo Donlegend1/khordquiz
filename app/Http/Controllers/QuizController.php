@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Challenge;
 use App\Models\Quiz;
+use App\Models\QuizAnswer;
 use App\Models\QuizAttempt;
 use App\Models\QuizAttemptAnswer;
 use App\Models\QuizMark;
@@ -10,6 +12,7 @@ use App\Models\QuizQuestion;
 use App\Models\QuizSession;
 use App\Notifications\PerfectScore;
 use App\Services\Milestones;
+use App\Services\ProgressReport;
 use App\Support\AddNineSamples;
 use App\Support\AeolianScaleAllKeysSamples;
 use App\Support\AeolianScaleSamples;
@@ -46,6 +49,7 @@ use App\Support\MinorModeVoicingSamples;
 use App\Support\MixolydianScaleAllKeysSamples;
 use App\Support\MixolydianScaleSamples;
 use App\Support\MixolydianVoicingSamples;
+use App\Support\MobileCatalog;
 use App\Support\ModalHarmonySamples;
 use App\Support\ModalVoicingLessons;
 use App\Support\ModalVoicingSamples;
@@ -406,6 +410,12 @@ class QuizController extends Controller
             ->where('quiz_id', $quiz->id)
             ->first();
 
+        // A challenge run in progress resumes as-is: its questions, order and
+        // sound are fixed by the friend who sent it.
+        if ($attempt?->challenge_id && $attempt->status === QuizAttempt::STATUS_IN_PROGRESS) {
+            return redirect()->route('quiz.play', $quiz);
+        }
+
         if (! $attempt) {
             QuizAttempt::query()->create([
                 'user_id' => $user->id,
@@ -422,6 +432,7 @@ class QuizController extends Controller
             $this->archiveCompletedAttempt($attempt);
             $attempt->answers()->delete();
             $attempt->update([
+                'challenge_id' => null,
                 'status' => QuizAttempt::STATUS_IN_PROGRESS,
                 'stopped_at_question' => 1,
                 'question_sequence' => $this->buildQuestionSequence($quiz, $sound),
@@ -434,6 +445,21 @@ class QuizController extends Controller
         } else {
             if ($this->isKeyFindingQuiz($quiz) || $quiz->title === 'Find the Pitch') {
                 $this->refreshRecordingSequence($request, $quiz, $attempt, $sound);
+            }
+            if ($this->isKeyFindingQuiz($quiz) && $sound && $sound !== 'All') {
+                // Questions already answered stay; the rest are redrawn from
+                // the chosen recording type if any belong to another one.
+                $gradedCount = $attempt->stopped_at_question - 1;
+                if ($request->session()->has($this->feedbackSessionKey($attempt, $attempt->stopped_at_question))) {
+                    $gradedCount++;
+                }
+                $remainingIds = array_slice($attempt->question_sequence ?? [], $gradedCount);
+                if ($quiz->questions()->whereIn('id', $remainingIds)->where(fn ($query) => $query->whereNull('sound')->orWhere('sound', '!=', $sound))->exists()) {
+                    $attempt->question_sequence = array_merge(
+                        array_slice($attempt->question_sequence ?? [], 0, $gradedCount),
+                        array_slice($this->buildQuestionSequence($quiz, $sound), 0, max(0, $quiz->question_count - $gradedCount)),
+                    );
+                }
             }
             // Resuming an in-progress attempt — the preview's sound picker is shown
             // (and re-choosable) every time, so pick up whatever's selected now
@@ -514,11 +540,7 @@ class QuizController extends Controller
                 return redirect()->route('quiz.play', $quiz);
             }
 
-            $correct = in_array($quiz->title, ['Chord naming', BasicChordNamingSamples::TITLE, BasicChordNamingSamples::LEVEL_TWO_TITLE, BasicChordNamingSamples::LEVEL_THREE_TITLE, BasicChordNamingSamples::LEVEL_FOUR_TITLE, BasicChordNamingSamples::LEVEL_FIVE_TITLE, BasicChordNamingSamples::LEVEL_SIX_TITLE], true)
-                ? ChordNamingAnswer::matches($data['choice'], $question->answer)
-                : ($quiz->title === 'Progression Build #1'
-                    ? ProgressionBuildSamples::answersMatch($data['choice'], $question->answer)
-                    : ($quiz->title === TwoFiveOneExtensionSamples::TITLE ? TwoFiveOneExtensionSamples::answersMatch($data['choice'], $question->answer) : $this->answersMatch($data['choice'], $question->answer)));
+            $correct = $this->isCorrectChoice($quiz, $question, $data['choice']);
             $attempt->correct_answers += $correct ? 1 : 0;
             $attempt->last_played_at = now();
             $attempt->save();
@@ -556,6 +578,108 @@ class QuizController extends Controller
     // contains ", " (comma+space), so falling back to an order-independent
     // token-set comparison only when that substring is present is safe and
     // doesn't change grading for any single-value answer.
+    private function isCorrectChoice(Quiz $quiz, QuizQuestion $question, string $choice): bool
+    {
+        return in_array($quiz->title, ['Chord naming', BasicChordNamingSamples::TITLE, BasicChordNamingSamples::LEVEL_TWO_TITLE, BasicChordNamingSamples::LEVEL_THREE_TITLE, BasicChordNamingSamples::LEVEL_FOUR_TITLE, BasicChordNamingSamples::LEVEL_FIVE_TITLE, BasicChordNamingSamples::LEVEL_SIX_TITLE], true)
+            ? ChordNamingAnswer::matches($choice, $question->answer)
+            : ($quiz->title === 'Progression Build #1'
+                ? ProgressionBuildSamples::answersMatch($choice, $question->answer)
+                : ($quiz->title === TwoFiveOneExtensionSamples::TITLE ? TwoFiveOneExtensionSamples::answersMatch($choice, $question->answer) : $this->answersMatch($choice, $question->answer)));
+    }
+
+    /**
+     * The member's real open mistakes (see ProgressReport::openMistakes), each
+     * with the question to replay and the sounds of both answers.
+     */
+    public function mistakes(Request $request, ProgressReport $progress): Response
+    {
+        $user = $request->user();
+        $answers = QuizAnswer::query()->where('user_id', $user->id)->orderBy('answered_at')->get();
+        $open = $progress->openMistakes($answers);
+        $quizzes = Quiz::query()->whereIn('slug', array_map(fn (array $mistake) => $mistake['latest']->slug, $open))
+            ->where('is_published', true)->get()->keyBy('slug');
+        $webAnswers = QuizAttemptAnswer::query()
+            ->whereIn('id', array_filter(array_map(fn (array $mistake) => $mistake['latest']->web_answer_id, $open)))
+            ->with(['question', 'attempt'])->get()->keyBy('id');
+        $keyboardAudio = [];
+
+        $items = array_map(function (array $mistake) use ($request, $user, $quizzes, $webAnswers, &$keyboardAudio): array {
+            /** @var QuizAnswer $latest */
+            $latest = $mistake['latest'];
+            $quiz = $quizzes->get($latest->slug);
+            $item = [
+                'id' => $latest->id,
+                'quiz' => ['slug' => $latest->slug, 'title' => $quiz?->title ?? MobileCatalog::find($latest->slug)['name'] ?? $latest->slug, 'category' => $quiz?->category],
+                'picked' => $latest->picked,
+                'answer' => $latest->answer,
+                'count' => $mistake['misses'],
+                'question' => null,
+            ];
+            if (! $quiz) {
+                return $item;
+            }
+
+            $webAnswer = $webAnswers->get($latest->web_answer_id);
+            $question = $webAnswer?->question ?? $quiz->questions()->where('answer', $latest->answer)->first();
+            if (! $question) {
+                return $item;
+            }
+            $sound = $webAnswer?->attempt?->sound
+                ?? QuizAttempt::query()->where('user_id', $user->id)->where('quiz_id', $quiz->id)->value('sound')
+                ?? $this->resolveSound($request, $quiz);
+            $pickedQuestion = $latest->picked ? $quiz->questions()->where('answer', $latest->picked)->first() : null;
+            $keyboardAudio[$quiz->id] ??= $this->reviewKeyboardAudio($request, $quiz, $sound);
+            $item['question'] = [
+                'id' => $question->id,
+                'prompt' => $question->prompt,
+                'choices' => $this->choicesFor($quiz, $question),
+                'answer_length' => str_contains($question->answer, ' - ')
+                    ? count(explode(' - ', $question->answer))
+                    : count(explode(' ', $question->answer)),
+                'keyboard_audio' => $keyboardAudio[$quiz->id],
+                'answer_audio' => ['src' => $this->questionAudioUrl($question, $sound), 'notes' => $this->questionLiveNotes($quiz, $question, $sound)],
+                'picked_audio' => $pickedQuestion
+                    ? ['src' => $this->questionAudioUrl($pickedQuestion, $sound), 'notes' => $this->questionLiveNotes($quiz, $pickedQuestion, $sound)]
+                    : null,
+                'tonic_notes' => $quiz->category === 'Melodic Dictation' || in_array($quiz->title, ['Relative Tone Pitch #1', 'Relative Tone Pitch #2'], true)
+                    ? $this->tonicNotes($sound) : null,
+            ];
+
+            return $item;
+        }, $open);
+
+        usort($items, fn (array $a, array $b) => $b['count'] <=> $a['count']);
+
+        return Inertia::render('Member/Mistakes', ['mistakes' => $items]);
+    }
+
+    /**
+     * Grades one answer from a mistakes review and logs it like any quiz
+     * answer, so a correct one closes that mistake.
+     */
+    public function answerMistake(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'question_id' => ['required', 'integer', 'exists:quiz_questions,id'],
+            'choice' => ['required', 'string', 'max:500'],
+        ]);
+        $question = QuizQuestion::query()->with('quiz')->findOrFail($data['question_id']);
+        $this->ensurePublished($question->quiz);
+        $correct = $this->isCorrectChoice($question->quiz, $question, $data['choice']);
+
+        QuizAnswer::query()->create([
+            'user_id' => $request->user()->id,
+            'slug' => $question->quiz->slug,
+            'answer' => $question->answer,
+            'picked' => $data['choice'],
+            'correct' => $correct,
+            'kind' => 'single',
+            'answered_at' => now(),
+        ]);
+
+        return response()->json(['correct' => $correct, 'answer' => $question->answer]);
+    }
+
     private function answersMatch(string $submitted, string $correct): bool
     {
         if ($submitted === $correct) {
@@ -593,6 +717,7 @@ class QuizController extends Controller
             $attempt->completed_at = now();
             $attempt->save();
             $session = $this->archiveCompletedAttempt($attempt);
+            $this->recordChallengeResult($attempt);
 
             // Only a quiz finished just now counts toward the streak and milestones;
             // archiving also runs when old results are revisited.
@@ -620,7 +745,9 @@ class QuizController extends Controller
         if ($attempt) {
             $request->session()->forget($this->feedbackSessionKey($attempt, $attempt->stopped_at_question));
             $attempt->answers()->delete();
+            // Leaving mid-challenge drops it; it stays playable from Challenges.
             $attempt->update([
+                'challenge_id' => null,
                 'stopped_at_question' => 1,
                 'question_sequence' => $this->buildQuestionSequence($quiz, $attempt->sound),
                 'reference_note_sequence' => $this->buildReferenceNoteSequence($quiz),
@@ -657,7 +784,223 @@ class QuizController extends Controller
             'review_keyboard_audio' => $this->reviewKeyboardAudio($request, $quiz, $attempt->sound),
             'review' => $this->reviewRecords($attempt),
             'initial_review' => $request->boolean('review'),
+            'challenge_url' => $this->sentChallengeFor($attempt)?->shareUrl(),
+            'challenge' => $attempt->challenge ? [
+                'from_name' => $attempt->challenge->from_name,
+                'from_score' => $attempt->challenge->from_score,
+            ] : null,
         ]);
+    }
+
+    /**
+     * Turns the member's finished run into a challenge link: the same questions,
+     * order, sound and reference notes, for a friend to beat. Sending again for
+     * the same run reuses its link.
+     */
+    public function sendChallenge(Request $request, Quiz $quiz): RedirectResponse
+    {
+        $attempt = QuizAttempt::query()
+            ->where('user_id', $request->user()->id)
+            ->where('quiz_id', $quiz->id)
+            ->where('status', QuizAttempt::STATUS_COMPLETED)
+            ->firstOrFail();
+
+        if (! $this->sentChallengeFor($attempt)) {
+            $user = $request->user();
+            Challenge::query()->create([
+                'user_id' => $user->id,
+                'mine' => true,
+                'slug' => $quiz->slug,
+                'quiz_id' => $quiz->id,
+                'total' => $quiz->question_count,
+                'question_sequence' => $attempt->question_sequence,
+                'reference_note_sequence' => $attempt->reference_note_sequence,
+                'sound' => $attempt->sound,
+                'from_name' => Challenge::displayNameFor($user),
+                'from_avatar' => $user->avatar,
+                'from_score' => $attempt->correct_answers,
+                'sent_at' => now(),
+            ]);
+        }
+
+        return redirect()->route('quiz.results', $quiz);
+    }
+
+    /**
+     * Turns a past run from the member's attempt history into a challenge link,
+     * replaying the questions and reference notes saved with that run. Sending
+     * again for the same run reuses its link.
+     */
+    public function sendHistoryChallenge(Request $request, QuizSession $quizSession): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($quizSession->user_id === $user->id, 404);
+        $quiz = Quiz::where('slug', $quizSession->slug)->firstOrFail();
+
+        if (! $this->sentChallengeForSession($quizSession, $quiz)) {
+            $records = $quizSession->review_answers ?? [];
+            $referenceNotes = array_column($records, 'reference_note');
+
+            Challenge::query()->create([
+                'user_id' => $user->id,
+                'mine' => true,
+                'slug' => $quiz->slug,
+                'quiz_id' => $quiz->id,
+                'total' => $quizSession->total,
+                'question_sequence' => $this->sessionQuestionSequence($quizSession),
+                'reference_note_sequence' => array_filter($referenceNotes) === [] ? null : $referenceNotes,
+                'sound' => $quizSession->sound,
+                'from_name' => Challenge::displayNameFor($user),
+                'from_avatar' => $user->avatar,
+                'from_score' => $quizSession->correct,
+                'sent_at' => now(),
+            ]);
+        }
+
+        return redirect()->route('quiz.history-review', $quizSession);
+    }
+
+    /**
+     * Starts a received challenge: the sender's exact questions in their order,
+     * replacing whatever run the member had on this quiz.
+     */
+    public function playChallenge(Request $request, Challenge $challenge): RedirectResponse
+    {
+        abort_unless($challenge->user_id === $request->user()->id && ! $challenge->mine, 404);
+
+        if ($challenge->results()->exists()) {
+            return redirect()->route('challenges')->with('success', 'You already played this challenge.');
+        }
+
+        $quiz = $challenge->playableQuiz();
+        if (! $quiz || ! $quiz->is_published) {
+            return redirect()->route('challenges')->with('success', 'This challenge’s quiz isn’t available on the web yet.');
+        }
+
+        $attempt = QuizAttempt::query()
+            ->where('user_id', $request->user()->id)
+            ->where('quiz_id', $quiz->id)
+            ->first();
+
+        if ($attempt?->challenge_id === $challenge->id && $attempt->status === QuizAttempt::STATUS_IN_PROGRESS) {
+            return redirect()->route('quiz.play', $quiz);
+        }
+
+        $sound = $challenge->sound ?? $this->resolveSound($request, $quiz);
+        $sequence = $this->challengeQuestionSequence($quiz, $challenge, $sound);
+        $referenceNotes = count($challenge->reference_note_sequence ?? []) >= count($sequence)
+            ? $challenge->reference_note_sequence
+            : $this->buildReferenceNoteSequence($quiz);
+        $values = [
+            'challenge_id' => $challenge->id,
+            'status' => QuizAttempt::STATUS_IN_PROGRESS,
+            'stopped_at_question' => 1,
+            'question_sequence' => $sequence,
+            'reference_note_sequence' => $referenceNotes,
+            'sound' => $sound,
+            'correct_answers' => 0,
+            'last_played_at' => now(),
+            'completed_at' => null,
+        ];
+
+        if ($attempt) {
+            if ($attempt->status === QuizAttempt::STATUS_COMPLETED) {
+                $this->archiveCompletedAttempt($attempt);
+            }
+            $request->session()->forget($this->feedbackSessionKey($attempt, $attempt->stopped_at_question));
+            $attempt->answers()->delete();
+            $attempt->update($values);
+        } else {
+            QuizAttempt::query()->create(['user_id' => $request->user()->id, 'quiz_id' => $quiz->id] + $values);
+        }
+
+        return redirect()->route('quiz.play', $quiz);
+    }
+
+    /** The challenge the member already sent from this finished run, if any. */
+    private function sentChallengeFor(QuizAttempt $attempt): ?Challenge
+    {
+        if (! $attempt->completed_at) {
+            return null;
+        }
+
+        return Challenge::query()
+            ->where('user_id', $attempt->user_id)
+            ->where('quiz_id', $attempt->quiz_id)
+            ->where('mine', true)
+            ->where('sent_at', '>=', $attempt->completed_at)
+            ->latest('id')
+            ->first();
+    }
+
+    /** The challenge the member already sent from this archived run, if any. */
+    private function sentChallengeForSession(QuizSession $quizSession, Quiz $quiz): ?Challenge
+    {
+        $sequence = $this->sessionQuestionSequence($quizSession);
+
+        return Challenge::query()
+            ->where('user_id', $quizSession->user_id)
+            ->where('quiz_id', $quiz->id)
+            ->where('mine', true)
+            ->where('from_score', $quizSession->correct)
+            ->where('sent_at', '>=', $quizSession->played_at)
+            ->latest('id')
+            ->get()
+            ->first(fn (Challenge $challenge) => ($challenge->question_sequence ?? []) === $sequence);
+    }
+
+    /**
+     * The question ids of an archived run, in the order they were played.
+     *
+     * @return list<int>
+     */
+    private function sessionQuestionSequence(QuizSession $quizSession): array
+    {
+        return array_values(array_filter(array_map(
+            fn (array $record) => isset($record['question_id']) ? (int) $record['question_id'] : null,
+            $quizSession->review_answers ?? [],
+        )));
+    }
+
+    /**
+     * The sender's questions that still exist, topped up from a fresh shuffle
+     * if some were removed since (or the challenge came from the app, which
+     * records no order).
+     *
+     * @return list<int>
+     */
+    private function challengeQuestionSequence(Quiz $quiz, Challenge $challenge, ?string $sound): array
+    {
+        $existingIds = $quiz->questions()->whereIn('id', $challenge->question_sequence ?? [])->pluck('id')->all();
+        $sequence = array_values(array_filter($challenge->question_sequence ?? [], fn ($id) => in_array($id, $existingIds)));
+        $missing = $quiz->question_count - count($sequence);
+
+        if ($missing > 0) {
+            $sequence = array_merge($sequence, array_slice($this->buildQuestionSequence($quiz, $sound), 0, $missing));
+        }
+
+        return array_slice($sequence, 0, max(1, $quiz->question_count));
+    }
+
+    /**
+     * Saves a finished challenge run's score on the member's copy and on the
+     * sender's challenge (which notifies the sender). Only the first run counts.
+     */
+    private function recordChallengeResult(QuizAttempt $attempt): void
+    {
+        $challenge = $attempt->challenge;
+        if (! $challenge || $challenge->mine || $challenge->results()->exists()) {
+            return;
+        }
+
+        $user = $attempt->user;
+        $result = [
+            'name' => Challenge::displayNameFor($user),
+            'avatar' => $user->avatar,
+            'score' => min($attempt->correct_answers, $challenge->total),
+        ];
+        $challenge->results()->create($result);
+        $challenge->source?->results()->create($result);
     }
 
     private function reviewRecords(QuizAttempt $attempt): array
@@ -772,6 +1115,7 @@ class QuizController extends Controller
                 'percent' => (int) round($quizSession->correct / max(1, $quizSession->total) * 100)],
             'review' => $records, 'initial_review' => true,
             'history_session_id' => $quizSession->id,
+            'challenge_url' => $this->sentChallengeForSession($quizSession, $quiz)?->shareUrl(),
             'review_keyboard_audio' => $this->reviewKeyboardAudio($request, $quiz, $quizSession->sound),
             'history_notice' => empty($records) ? __('This older result was saved without individual answers. You can practise the quiz again to get a new answer review.') : null,
         ]);
@@ -887,11 +1231,7 @@ class QuizController extends Controller
     private function buildQuestionSequence(Quiz $quiz, ?string $sound = null): array
     {
         $query = $quiz->questions();
-        if ($this->isKeyFindingQuiz($quiz)) {
-            if ($sound !== null && $sound !== 'All') {
-                $query->where('sound', $sound);
-            }
-        } elseif ($sound) {
+        if ($sound) {
             $withSound = (clone $query)->whereHas('audioVariants', fn ($q) => $q->where('sound', $sound));
             if ($withSound->exists()) {
                 $query = $withSound;
@@ -1022,12 +1362,6 @@ class QuizController extends Controller
 
     private function quizHasAudioFor(Quiz $quiz, string $sound): bool
     {
-        if ($this->isKeyFindingQuiz($quiz)) {
-            return $quiz->questions()
-                ->when($sound !== 'All', fn ($query) => $query->where('sound', $sound))
-                ->exists();
-        }
-
         if ($quiz->title === 'Find the Pitch') {
             return $quiz->questions()->get()->contains(
                 fn (QuizQuestion $question) => $this->liveNotesFromAnswer($quiz, $question, $sound) !== null
@@ -1046,6 +1380,11 @@ class QuizController extends Controller
         $sample = $quiz->questions()->first();
 
         return $sample && $this->liveNotesFromAnswer($quiz, $sample, $sound) !== null;
+    }
+
+    private function isKeyFindingQuiz(Quiz $quiz): bool
+    {
+        return in_array($quiz->title, ['Find the Key #1', 'Find the Key #2'], true);
     }
 
     // Every sound the live-mixing engine alone can already cover for this
@@ -1412,13 +1751,17 @@ class QuizController extends Controller
                 'answer_length' => str_contains($question->answer, ' - ')
                     ? count(explode(' - ', $question->answer))
                     : (str_contains($question->answer, ' ') ? count(explode(' ', $question->answer)) : 1),
-                'keyboard_audio' => match ($quiz->title) {
-                    'Find the Key #2' => $this->defaultInstrumentKeyboardAudio($request, $referenceNote),
-                    'Find the Key #1' => $this->defaultInstrumentKeyboardAudio($request),
-                    'Find the Pitch' => $this->pitchKeyboardAudioMap($attempt->sound),
-                    default => $this->keyboardAudioMap($quiz, $attempt->sound)
-                        ?: $this->defaultInstrumentKeyboardAudio($request),
-                },
+                // Lets the on-screen keyboard play each key — in the attempt's chosen
+                // sound where the quiz's own pool has it (Find the Note), or the
+                // member's Default Instrument where it doesn't (Find the Key #1/#2,
+                // whose own "sound" is a song-recording type, not an instrument).
+                // Find the Key #2 restricts this to just the reference note — every
+                // other key is deliberately muted. Still empty for every other quiz,
+                // so the keyboard stays silent on tap there, same as before.
+                'keyboard_audio' => $quiz->title === 'Find the Pitch'
+                    ? $this->pitchKeyboardAudioMap($attempt->sound)
+                    : ($this->keyboardAudioMap($quiz, $attempt->sound)
+                        ?: $this->defaultInstrumentKeyboardAudio($request, $referenceNote)),
                 // Which key the keyboard highlights as the reference note (Find the
                 // Key #2 only) — shuffled fresh per question, not a fixed "G".
                 'reference_note' => $referenceNote,
