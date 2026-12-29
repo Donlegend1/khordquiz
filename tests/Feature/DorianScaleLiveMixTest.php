@@ -169,7 +169,7 @@ class DorianScaleLiveMixTest extends TestCase
         $this->assertDatabaseMissing('quiz_questions', ['id' => $old->id]);
         $this->assertDatabaseMissing('quiz_attempts', ['id' => $oldAttempt->id]);
         foreach ($pair as $quiz) {
-            $this->actingAs(User::factory()->create())->post(route('quiz.start', $quiz))->assertRedirect();
+            $this->actingAs(User::factory()->subscribed()->create())->post(route('quiz.start', $quiz))->assertRedirect();
             $attempt = $quiz->attempts()->firstOrFail();
             $this->assertCount(25, $attempt->question_sequence);
             $answer = $quiz->questions()->findOrFail($attempt->question_sequence[0])->answer;

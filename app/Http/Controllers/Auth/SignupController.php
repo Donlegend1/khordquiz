@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\Controller;
+use App\Models\Setting;
 use App\Models\User;
 use App\Role;
 use App\Services\Billing\PaddleGateway;
@@ -37,6 +38,10 @@ class SignupController extends Controller
      */
     public function create(Request $request): Response
     {
+        if (! Setting::signupsOpen()) {
+            return Inertia::render('Auth/SignupsClosed');
+        }
+
         $plan = $request->query('plan');
 
         return Inertia::render('Auth/Signup', [
@@ -51,6 +56,11 @@ class SignupController extends Controller
      */
     public function store(Request $request, PaddleGateway $paddle, StripeGateway $stripe, BillingController $billing): SymfonyResponse
     {
+        // Back to the signup page, which explains that sign-ups are closed.
+        if (! Setting::signupsOpen()) {
+            return redirect()->route('signup');
+        }
+
         $data = $request->validate([
             'first_name' => 'required|string|max:255',
             'last_name' => 'required|string|max:255',

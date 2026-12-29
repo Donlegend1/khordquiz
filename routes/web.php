@@ -24,11 +24,13 @@ use App\Http\Controllers\SubscriptionPageController;
 use App\Http\Controllers\SuggestionController;
 use App\Http\Controllers\SupportController;
 use App\Http\Controllers\WelcomeController;
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
-Route::get('/', WelcomeController::class);
+Route::get('/', WelcomeController::class)->name('home');
+Route::get('/about', fn () => Inertia::render('About', ['operator' => config('seo.operator')]))->name('about');
+Route::get('/contact', fn () => Inertia::render('Contact'))->name('contact');
 
 Route::get('/privacy-policy', fn () => Inertia::render('Legal', ['page' => 'privacy']))->name('privacy');
 Route::get('/terms', fn () => Inertia::render('Legal', ['page' => 'terms']))->name('terms');
@@ -38,38 +40,38 @@ Route::post('/contact', [ContactController::class, 'store'])
     ->name('contact.store');
 
 Route::get('/dashboard', DashboardController::class)
-    ->middleware(['auth', 'verified', 'profile-setup'])
+    ->middleware(['auth', 'verified', 'profile-setup', 'plan-selected'])
     ->name('dashboard');
 
 Route::get('/progress', ProgressController::class)
-    ->middleware(['auth', 'verified', 'profile-setup'])
+    ->middleware(['auth', 'verified', 'profile-setup', 'plan-selected'])
     ->name('progress');
 
 Route::patch('/progress/goal', [ProgressController::class, 'updateGoal'])
-    ->middleware(['auth', 'verified', 'profile-setup'])
+    ->middleware(['auth', 'verified', 'profile-setup', 'plan-selected'])
     ->name('progress.goal');
 
 Route::get('/settings', [SettingsController::class, 'edit'])
-    ->middleware(['auth', 'verified', 'profile-setup'])
+    ->middleware(['auth', 'verified', 'profile-setup', 'plan-selected'])
     ->name('settings');
 
 Route::delete('/settings/progress', [SettingsController::class, 'resetProgress'])
-    ->middleware(['auth', 'verified', 'profile-setup'])
+    ->middleware(['auth', 'verified', 'profile-setup', 'plan-selected'])
     ->name('settings.reset-progress');
 
 Route::patch('/settings/language', [SettingsController::class, 'updateLanguage'])
-    ->middleware(['auth', 'verified', 'profile-setup'])
+    ->middleware(['auth', 'verified', 'profile-setup', 'plan-selected'])
     ->name('settings.language');
 
 Route::patch('/settings/default-instrument', [SettingsController::class, 'updateDefaultInstrument'])
-    ->middleware(['auth', 'verified', 'profile-setup'])
+    ->middleware(['auth', 'verified', 'profile-setup', 'plan-selected'])
     ->name('settings.default-instrument');
 
 Route::patch('/settings/preferences', [SettingsController::class, 'updatePreferences'])
-    ->middleware(['auth', 'verified', 'profile-setup'])
+    ->middleware(['auth', 'verified', 'profile-setup', 'plan-selected'])
     ->name('settings.preferences');
 
-Route::middleware(['auth', 'verified', 'profile-setup'])->group(function () {
+Route::middleware(['auth', 'verified', 'profile-setup', 'plan-selected'])->group(function () {
     Route::get('/quiz', [QuizController::class, 'categories'])->name('quiz.categories');
     Route::get('/attempt-history', [ProgressController::class, 'history'])->name('quiz.history');
     Route::post('/quiz/play/{quiz:slug}/report', [QuestionReportController::class, 'store'])->middleware('throttle:10,1')->name('quiz.report');
@@ -106,7 +108,7 @@ Route::middleware(['auth', 'verified', 'profile-setup'])->group(function () {
 });
 
 // Previews built with sample data — the real features aren't built yet.
-Route::middleware(['auth', 'verified', 'profile-setup'])->group(function () {
+Route::middleware(['auth', 'verified', 'profile-setup', 'plan-selected'])->group(function () {
     Route::get('/for-you', [ProgressController::class, 'forYou'])->name('for-you');
     Route::get('/mistakes', [QuizController::class, 'mistakes'])->name('mistakes');
     Route::post('/mistakes/answer', [QuizController::class, 'answerMistake'])->middleware(['quiz-access', 'throttle:60,1'])->name('mistakes.answer');
@@ -179,7 +181,7 @@ Route::middleware(['auth', 'verified', 'admin'])
         Route::put('/site-settings', [AdminSiteSettingsController::class, 'update'])->name('site-settings.update');
     });
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::get('/profile/export', [ProfileController::class, 'export'])->name('profile.export');
@@ -204,13 +206,13 @@ Route::middleware(['auth', 'verified'])->prefix('billing')->name('billing.')->gr
 
 // Stripe calls this directly — signature-checked instead of CSRF-protected.
 Route::post('/stripe/webhook', StripeWebhookController::class)
-    ->withoutMiddleware([ValidateCsrfToken::class])
+    ->withoutMiddleware([PreventRequestForgery::class])
     ->name('stripe.webhook');
 
 // Paddle calls this directly — signature-checked instead of CSRF-protected.
 // Both spellings are accepted so the URL works however it's typed in Paddle.
 Route::post('/paddle/webhook', PaddleWebhookController::class)
-    ->withoutMiddleware([ValidateCsrfToken::class])
+    ->withoutMiddleware([PreventRequestForgery::class])
     ->name('paddle.webhook');
 Route::post('/Paddle/webhook', PaddleWebhookController::class)
-    ->withoutMiddleware([ValidateCsrfToken::class]);
+    ->withoutMiddleware([PreventRequestForgery::class]);

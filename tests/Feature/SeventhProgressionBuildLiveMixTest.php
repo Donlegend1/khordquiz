@@ -126,7 +126,7 @@ class SeventhProgressionBuildLiveMixTest extends TestCase
         $this->assertDatabaseMissing('quiz_attempts', ['id' => $attempt->id]);
         $admin = $this->actingAs(User::factory()->admin()->create())->get(route('admin.audio-quiz.lesson', ['chord-progressions', 'progression-build-2']))->assertOk()->viewData('page')['props'];
         $this->assertCount(24, $admin['quiz']['questions'][0]['audio_variants'][0]['notes']);
-        $this->actingAs(User::factory()->create())->post(route('quiz.start', $quiz), ['sound' => 'Piano'])->assertRedirect();
+        $this->actingAs(User::factory()->subscribed()->create())->post(route('quiz.start', $quiz), ['sound' => 'Piano'])->assertRedirect();
         $member = $this->get(route('quiz.play', $quiz))->assertOk()->viewData('page')['props'];
         $this->assertCount(24, $member['question']['notes']);
         $question = $quiz->questions()->whereKey($quiz->attempts()->firstOrFail()->questionIdAt(1))->firstOrFail();

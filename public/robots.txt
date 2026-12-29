@@ -1,2 +1,7 @@
 User-agent: *
-Disallow:
+Disallow: /admin
+Disallow: /api/
+Disallow: /billing/
+Disallow: /docs
+
+Sitemap: https://khordquiz.com/sitemap.xml

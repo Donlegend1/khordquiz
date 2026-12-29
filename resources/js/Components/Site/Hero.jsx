@@ -65,7 +65,8 @@ function PhoneMockup() {
         // Cropped at the section's bottom edge, as in the design.
         <div className="mx-auto h-[460px] w-[300px] sm:h-[500px] sm:w-[336px] lg:mr-6">
             <PhoneFrame
-                src="/images/app-progress-current.png"
+                src="/images/app-progress-current.webp"
+                imageSize={[780, 2000]}
                 alt={t("KhordQuiz progress screen showing overall accuracy, streak, questions answered, today's goal, and needs-work/strongest quizzes")}
                 loading="eager"
             />

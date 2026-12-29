@@ -15,7 +15,7 @@ class SuggestionsPageTest extends TestCase
 
     public function test_members_see_the_real_suggestions_with_their_own_votes_marked(): void
     {
-        $member = User::factory()->create();
+        $member = User::factory()->subscribed()->create();
         $voted = Suggestion::query()->create(['author' => 'Ada N.', 'title' => 'More sounds', 'description' => 'Strings too.', 'status' => 'pending', 'votes' => 2]);
         Suggestion::query()->create(['author' => 'Tunde B.', 'title' => 'Dark mode', 'description' => 'Please.', 'status' => 'done', 'votes' => 5]);
         SuggestionVote::query()->create(['suggestion_id' => $voted->id, 'user_id' => $member->id]);
@@ -33,7 +33,7 @@ class SuggestionsPageTest extends TestCase
 
     public function test_a_submitted_idea_is_saved_pending_with_the_authors_vote(): void
     {
-        $member = User::factory()->create(['name' => 'Grace T']);
+        $member = User::factory()->subscribed()->create(['name' => 'Grace T']);
 
         $this->actingAs($member)
             ->post(route('suggestions.store'), ['title' => 'Slower playback', 'description' => 'For harder levels.'])
@@ -47,7 +47,7 @@ class SuggestionsPageTest extends TestCase
 
     public function test_an_idea_needs_a_title_and_description(): void
     {
-        $this->actingAs(User::factory()->create())
+        $this->actingAs(User::factory()->subscribed()->create())
             ->post(route('suggestions.store'), ['title' => '', 'description' => ''])
             ->assertSessionHasErrors(['title', 'description']);
 
@@ -56,7 +56,7 @@ class SuggestionsPageTest extends TestCase
 
     public function test_voting_toggles_the_members_vote(): void
     {
-        $member = User::factory()->create();
+        $member = User::factory()->subscribed()->create();
         $suggestion = Suggestion::query()->create(['author' => 'Ada N.', 'title' => 'More sounds', 'description' => 'Strings too.', 'status' => 'pending', 'votes' => 3]);
 
         $this->actingAs($member)->post(route('suggestions.vote', $suggestion))->assertRedirect();
@@ -71,7 +71,7 @@ class SuggestionsPageTest extends TestCase
     {
         $suggestion = Suggestion::query()->create(['author' => 'Ada N.', 'title' => 'Shipped', 'description' => 'Done.', 'status' => 'done', 'votes' => 3]);
 
-        $this->actingAs(User::factory()->create())->post(route('suggestions.vote', $suggestion))->assertStatus(422);
+        $this->actingAs(User::factory()->subscribed()->create())->post(route('suggestions.vote', $suggestion))->assertStatus(422);
         $this->assertSame(3, $suggestion->fresh()->votes);
     }
 }

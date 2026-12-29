@@ -106,7 +106,7 @@ class IntervalLiveMixTest extends TestCase
         $adminProps = $this->actingAs($admin)->get(route('admin.audio-quiz.lesson', ['intervals', 'melodic-intervals-general']))->assertOk()->viewData('page')['props'];
         $adminNotes = $adminProps['quiz']['questions'][0]['audio_variants'][0]['notes'];
         $this->assertCount(2, $adminNotes);
-        $member = User::factory()->create();
+        $member = User::factory()->subscribed()->create();
         $this->actingAs($member)->post(route('quiz.start', $quiz), ['sound' => 'Piano']);
         $memberProps = $this->get(route('quiz.play', $quiz))->assertOk()->viewData('page')['props'];
         $this->assertSame($adminNotes, $memberProps['question']['notes']);
@@ -122,7 +122,7 @@ class IntervalLiveMixTest extends TestCase
         $preview = collect($props['quiz']['questions'][0]['missing_instrument_previews'])->firstWhere('sound', 'Tuba');
         $this->assertNotNull($preview);
         $this->assertSame([0.0, 0.0], array_column($preview['notes'], 'offset'));
-        $this->actingAs(User::factory()->create())->post(route('quiz.start', $quiz), ['sound' => 'Tuba']);
+        $this->actingAs(User::factory()->subscribed()->create())->post(route('quiz.start', $quiz), ['sound' => 'Tuba']);
         $notes = $this->get(route('quiz.play', $quiz))->assertOk()->viewData('page')['props']['question']['notes'];
         $this->assertSame($preview['notes'], $notes);
     }

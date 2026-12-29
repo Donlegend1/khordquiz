@@ -26,6 +26,7 @@ class FindTheKeySoundCategoryTest extends TestCase
                     'answer' => 'C',
                     'audio_path' => "questions/audio/{$sound}-{$index}.mp3",
                     'sound' => $sound,
+                    'source_recording' => "{$sound}-{$index}",
                 ])->id;
             }
         }

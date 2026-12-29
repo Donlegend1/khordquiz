@@ -22,7 +22,7 @@ class QuizCategoryGuideContextTest extends TestCase
             ]);
         }
 
-        $response = $this->actingAs(User::factory()->create())
+        $response = $this->actingAs(User::factory()->subscribed()->create())
             ->get(route('quiz.category', ['secondary-7th-chords']))
             ->assertOk();
 
@@ -42,7 +42,7 @@ class QuizCategoryGuideContextTest extends TestCase
     {
         Quiz::factory()->create(['category' => 'Secondary 7th Chords', 'title' => 'Secondary 7th Chords · Level 1', 'difficulty' => 'Advanced']);
 
-        $this->actingAs(User::factory()->create())
+        $this->actingAs(User::factory()->subscribed()->create())
             ->get(route('quiz.guide', ['secondary-7th-chords']))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
@@ -57,7 +57,7 @@ class QuizCategoryGuideContextTest extends TestCase
 
     public function test_illustrated_guide_page_is_not_found_for_an_unknown_category(): void
     {
-        $this->actingAs(User::factory()->create())
+        $this->actingAs(User::factory()->subscribed()->create())
             ->get(route('quiz.guide', ['not-a-category']))
             ->assertNotFound();
     }
@@ -65,7 +65,7 @@ class QuizCategoryGuideContextTest extends TestCase
     public function test_lessons_without_an_uploaded_video_do_not_receive_the_old_generic_video(): void
     {
         $quiz = Quiz::factory()->create(['title' => 'Find the Note', 'category' => 'Relative Pitch', 'video_embed' => null]);
-        $response = $this->actingAs(User::factory()->create())->get(route('quiz.category', ['relative-pitch']))->assertOk();
+        $response = $this->actingAs(User::factory()->subscribed()->create())->get(route('quiz.category', ['relative-pitch']))->assertOk();
         $lessons = collect($response->viewData('page')['props']['quizzes']);
         $this->assertNull($lessons->firstWhere('slug', $quiz->slug)['video_embed']);
         $this->assertNull($lessons->firstWhere('title', 'Find the Pitch')['video_embed']);

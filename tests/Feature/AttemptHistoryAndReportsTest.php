@@ -18,14 +18,14 @@ class AttemptHistoryAndReportsTest extends TestCase
     public function test_sample_parameter_does_not_add_fake_history(): void
     {
         $this->app['env'] = 'local';
-        $props = $this->actingAs(User::factory()->create())->get(route('quiz.history', ['sample' => 1]))->assertOk()->viewData('page')['props'];
+        $props = $this->actingAs(User::factory()->subscribed()->create())->get(route('quiz.history', ['sample' => 1]))->assertOk()->viewData('page')['props'];
         $this->assertSame(0, $props['history']['total']);
         $this->assertDatabaseCount('quiz_sessions', 0);
     }
 
     public function test_history_is_private_paginated_and_includes_archived_runs(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->subscribed()->create();
         $quiz = Quiz::factory()->create();
         foreach (range(1, 22) as $index) {
             QuizSession::create(['user_id' => $user->id, 'slug' => $quiz->slug, 'correct' => $index, 'total' => 25, 'played_at' => now()->subMinutes($index), 'sound' => 'Upright Piano']);
@@ -41,7 +41,7 @@ class AttemptHistoryAndReportsTest extends TestCase
 
     public function test_reports_record_actual_attempt_instrument_and_reject_unseen_questions(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->subscribed()->create();
         $quiz = Quiz::factory()->create();
         $question = QuizQuestion::factory()->create(['quiz_id' => $quiz->id]);
         QuizAttempt::factory()->create(['user_id' => $user->id, 'quiz_id' => $quiz->id, 'question_sequence' => [$question->id], 'sound' => 'Upright Piano']);
@@ -54,19 +54,19 @@ class AttemptHistoryAndReportsTest extends TestCase
 
     public function test_archived_reports_use_saved_question_and_sound_and_are_owner_only(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->subscribed()->create();
         $quiz = Quiz::factory()->create();
         $session = QuizSession::create(['user_id' => $user->id, 'slug' => $quiz->slug, 'correct' => 0, 'total' => 1, 'played_at' => now(), 'sound' => 'Violin', 'review_answers' => [['question_id' => 999, 'prompt' => 'Original question']]]);
         $payload = ['session_id' => $session->id, 'question_id' => 999, 'reason' => 'Instructions are unclear'];
         $this->actingAs($user)->post(route('quiz.report', $quiz), $payload)->assertRedirect();
         $this->assertDatabaseHas('question_reports', ['question_prompt' => 'Original question', 'instrument' => 'Violin']);
-        $this->actingAs(User::factory()->create())->post(route('quiz.report', $quiz), $payload)->assertNotFound();
+        $this->actingAs(User::factory()->subscribed()->create())->post(route('quiz.report', $quiz), $payload)->assertNotFound();
     }
 
     public function test_admin_reports_include_member_identity_and_filter_without_losing_pagination(): void
     {
-        $member = User::factory()->create(['name' => 'Reporting Member', 'email' => 'reporter@example.com']);
-        $other = User::factory()->create();
+        $member = User::factory()->subscribed()->create(['name' => 'Reporting Member', 'email' => 'reporter@example.com']);
+        $other = User::factory()->subscribed()->create();
         foreach (range(1, 26) as $index) {
             QuestionReport::create(['user_id' => $member->id, 'quiz_id' => 1, 'question_id' => $index,
                 'quiz_title' => 'Find the Note', 'question_prompt' => 'Identify the note',
@@ -75,7 +75,7 @@ class AttemptHistoryAndReportsTest extends TestCase
         QuestionReport::create(['user_id' => $other->id, 'quiz_id' => 2, 'question_id' => 40,
             'quiz_title' => 'Intervals', 'question_prompt' => 'Identify the interval',
             'reason' => 'Instructions are unclear', 'status' => 'resolved']);
-        $this->actingAs(User::factory()->create(['role' => 'admin']));
+        $this->actingAs(User::factory()->subscribed()->create(['role' => 'admin']));
         $props = $this->get(route('admin.question-reports.index', ['search' => 'reporter@example.com', 'status' => 'open']))->assertOk()->viewData('page')['props'];
         $this->assertSame(26, $props['reports']['total']);
         $this->assertCount(25, $props['reports']['data']);
@@ -93,11 +93,11 @@ class AttemptHistoryAndReportsTest extends TestCase
 
     public function test_only_admin_can_read_and_resolve_reports(): void
     {
-        $member = User::factory()->create();
+        $member = User::factory()->subscribed()->create();
         $report = QuestionReport::create(['user_id' => $member->id, 'quiz_id' => 1, 'question_id' => 1, 'quiz_title' => 'Quiz', 'question_prompt' => 'Question', 'reason' => 'Audio does not play']);
         $this->actingAs($member)->get(route('admin.question-reports.index'))->assertForbidden();
         $this->patch(route('admin.question-reports.update', $report), ['status' => 'resolved'])->assertForbidden();
-        $admin = User::factory()->create(['role' => 'admin']);
+        $admin = User::factory()->subscribed()->create(['role' => 'admin']);
         $this->actingAs($admin)->get(route('admin.question-reports.index'))->assertOk();
         $this->patch(route('admin.question-reports.update', $report), ['status' => 'resolved'])->assertRedirect();
         $this->assertSame('resolved', $report->fresh()->status);

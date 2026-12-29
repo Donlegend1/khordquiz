@@ -47,24 +47,40 @@ return [
     // plan in Paddle (monthly and yearly recurring, lifetime one-time). The free
     // trial (App\Support\Plans::TRIAL_DAYS, once per member) is applied at
     // checkout, whether or not the Paddle price has a trial of its own.
-    // Webhook endpoint: /paddle/webhook — subscribe it to transaction.completed
-    // and every subscription.* event.
-    'paddle' => [
-        // 'sandbox' while testing, 'production' for live payments.
-        'environment' => env('PADDLE_ENVIRONMENT', 'sandbox'),
-        'client_token' => env('PADDLE_CLIENT_TOKEN'),
-        'api_key' => env('PADDLE_API_KEY'),
-        'webhook_secret' => env('PADDLE_WEBHOOK_SECRET'),
-        'prices' => [
-            'monthly' => env('PADDLE_PRICE_MONTHLY'),
-            'yearly' => env('PADDLE_PRICE_YEARLY'),
-            'lifetime' => env('PADDLE_PRICE_LIFETIME'),
-        ],
-        // Only when APP_ENV=local: every plan checks out with this one cheap
-        // test price instead, so real payments can be tried for $1. The plan
-        // the member picked is still tracked (via the transaction's custom_data).
-        'local_test_price' => env('PADDLE_LOCAL_TEST_PRICE'),
-    ],
+    // Webhook endpoint: /paddle/webhook — see PaddleWebhookController for the
+    // events to subscribe it to.
+    // Both key sets live in .env: APP_ENV=production uses the PADDLE_LIVE_*
+    // values (live payments), every other environment — local included — uses
+    // PADDLE_SANDBOX_* (no real card is ever charged). Sandbox API keys start
+    // pdl_sdbx_ and client tokens test_; live ones pdl_live_ and live_.
+    // Production still falls back to the older unprefixed PADDLE_* names.
+    //
+    // To try a real payment locally, set PADDLE_LOCAL_LIVE=true: local then uses
+    // the live keys, but only together with PADDLE_LOCAL_TEST_PRICE (a cheap live
+    // price every plan checks out with), never the real plan prices.
+    'paddle' => (function (): array {
+        $localLive = env('APP_ENV') === 'local' && env('PADDLE_LOCAL_LIVE', false) && filled(env('PADDLE_LOCAL_TEST_PRICE'));
+        $live = env('APP_ENV') === 'production' || $localLive;
+        $value = fn (string $name) => $live
+            ? env("PADDLE_LIVE_{$name}", env("PADDLE_{$name}"))
+            : env("PADDLE_SANDBOX_{$name}");
+
+        return [
+            'environment' => $live ? 'production' : 'sandbox',
+            'client_token' => $value('CLIENT_TOKEN'),
+            'api_key' => $value('API_KEY'),
+            'webhook_secret' => $value('WEBHOOK_SECRET'),
+            'prices' => [
+                'monthly' => $value('PRICE_MONTHLY'),
+                'yearly' => $value('PRICE_YEARLY'),
+                'lifetime' => $value('PRICE_LIFETIME'),
+            ],
+            // Only with PADDLE_LOCAL_LIVE: every plan checks out with this live
+            // test price instead. The plan the member picked is still tracked
+            // (via the transaction's custom_data).
+            'local_test_price' => $localLive ? env('PADDLE_LOCAL_TEST_PRICE') : null,
+        ];
+    })(),
 
     // Kingsleykhordpiano members get KhordQuiz included. See
     // App\Services\KingsleyKhordPiano\Client for the response shape expected.

@@ -18,7 +18,7 @@ class SettingsPreferencesTest extends TestCase
 
     public function test_preferences_are_saved_and_shown_back_on_the_settings_page(): void
     {
-        $member = User::factory()->create();
+        $member = User::factory()->subscribed()->create();
 
         $this->actingAs($member)->get(route('settings'))->assertOk()
             ->assertInertia(fn (Assert $page) => $page->where('preferences.appearance', 'Light'));
@@ -48,7 +48,7 @@ class SettingsPreferencesTest extends TestCase
 
     public function test_every_page_receives_the_preferences_that_change_how_it_behaves(): void
     {
-        $member = User::factory()->create();
+        $member = User::factory()->subscribed()->create();
         UserPreference::forUser($member)->update(['appearance' => 'Dark', 'notation' => 'Numbers', 'haptics' => false]);
 
         $this->actingAs($member)->get(route('dashboard'))->assertOk()
@@ -62,7 +62,7 @@ class SettingsPreferencesTest extends TestCase
 
     public function test_invalid_values_are_rejected(): void
     {
-        $member = User::factory()->create();
+        $member = User::factory()->subscribed()->create();
 
         $this->actingAs($member)->patch(route('settings.preferences'), [
             'appearance' => 'Neon',
@@ -74,7 +74,7 @@ class SettingsPreferencesTest extends TestCase
 
     public function test_the_browser_timezone_is_saved_in_the_background(): void
     {
-        $member = User::factory()->create();
+        $member = User::factory()->subscribed()->create();
 
         $this->actingAs($member)->patchJson(route('settings.preferences'), ['timezone' => 'Africa/Lagos'])->assertNoContent();
 

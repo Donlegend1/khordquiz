@@ -80,3 +80,7 @@ Artisan::command('notifications:announce {title : Short headline} {body : One or
     $sent = $announcements->send($this->argument('title'), $this->argument('body'), $this->option('url') ?: null);
     $this->info("Announcement sent to {$sent} ".Str::plural('member', $sent).'.');
 })->purpose('Announce new quizzes or features to every member');
+
+// Paddle webhooks are applied straight after they're acknowledged; this picks
+// up any that failed (Paddle API down, a deploy mid-request) or were cut short.
+Schedule::command('paddle:retry-webhooks')->everyFiveMinutes()->withoutOverlapping()->onOneServer();

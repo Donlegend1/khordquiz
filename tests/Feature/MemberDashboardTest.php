@@ -24,7 +24,7 @@ class MemberDashboardTest extends TestCase
 
     public function test_member_sees_where_they_stopped_plus_achievements_and_recent_quizzes(): void
     {
-        $member = User::factory()->create([
+        $member = User::factory()->subscribed()->create([
             'current_streak' => 7,
             'longest_streak' => 12,
             'last_practiced_on' => now()->toDateString(),
@@ -102,7 +102,7 @@ class MemberDashboardTest extends TestCase
 
     public function test_daily_goal_starts_empty_and_ignores_other_members_and_previous_days(): void
     {
-        $member = User::factory()->create(['daily_goal' => 50]);
+        $member = User::factory()->subscribed()->create(['daily_goal' => 50]);
         QuizAttempt::factory()->create(['user_id' => $member->id, 'last_played_at' => now()->subDay(), 'stopped_at_question' => 20]);
         QuizAttempt::factory()->create(['stopped_at_question' => 20]);
         QuizAttempt::factory()->create(['user_id' => $member->id, 'stopped_at_question' => 1]);
@@ -116,7 +116,7 @@ class MemberDashboardTest extends TestCase
 
     public function test_daily_goal_progress_stops_at_the_saved_target(): void
     {
-        $member = User::factory()->create(['daily_goal' => 20]);
+        $member = User::factory()->subscribed()->create(['daily_goal' => 20]);
         QuizAttempt::factory()->create([
             'user_id' => $member->id,
             'quiz_id' => Quiz::factory()->create(['question_count' => 25])->id,
@@ -137,7 +137,7 @@ class MemberDashboardTest extends TestCase
 
     public function test_progress_continue_card_receives_the_exact_lesson_slug(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->subscribed()->create();
         $quiz = Quiz::factory()->create(['title' => 'Basic Triads · Level 2', 'category' => 'Basic Triads']);
         QuizAttempt::factory()->create(['user_id' => $user->id, 'quiz_id' => $quiz->id, 'stopped_at_question' => 5]);
         $this->actingAs($user)->get(route('progress'))->assertOk()->assertInertia(fn (Assert $page) => $page
@@ -149,8 +149,8 @@ class MemberDashboardTest extends TestCase
 
     public function test_quick_access_badges_and_bell_use_the_members_real_activity(): void
     {
-        $member = User::factory()->create();
-        $otherMember = User::factory()->create();
+        $member = User::factory()->subscribed()->create();
+        $otherMember = User::factory()->subscribed()->create();
 
         QuizAnswer::create(['user_id' => $member->id, 'slug' => 'intervals', 'answer' => 'Do', 'kind' => 'single', 'correct' => false, 'answered_at' => now()]);
         QuizAnswer::create(['user_id' => $member->id, 'slug' => 'intervals', 'answer' => 'Re', 'kind' => 'single', 'correct' => false, 'answered_at' => now()]);

@@ -81,7 +81,7 @@ class FindThePitchTest extends TestCase
     {
         $quiz = $this->pool();
         $this->recordOctave('tuba', 3);
-        $user = User::factory()->create();
+        $user = User::factory()->subscribed()->create();
 
         $response = $this->actingAs($user)->get(route('quiz.category', ['relative-pitch']))->assertOk();
         $row = collect($response->viewData('page')['props']['quizzes'])->firstWhere('title', 'Find the Pitch');
@@ -110,7 +110,7 @@ class FindThePitchTest extends TestCase
         foreach (NoteSample::SCIENTIFIC_PITCH_OCTAVES as $octave) {
             $this->recordOctave('piano', $octave);
         }
-        $user = User::factory()->create();
+        $user = User::factory()->subscribed()->create();
         $this->actingAs($user)->post(route('quiz.start', $quiz), ['sound' => 'Piano']);
         $attempt = QuizAttempt::where('quiz_id', $quiz->id)->firstOrFail();
         $this->assertCount(25, array_unique($attempt->question_sequence));
@@ -135,7 +135,7 @@ class FindThePitchTest extends TestCase
             foreach (NoteSample::SCIENTIFIC_PITCH_OCTAVES as $octave) {
                 $this->recordOctave($slug, $octave);
             }
-            $this->actingAs(User::factory()->create())->post(route('quiz.start', $quiz), ['sound' => $sound]);
+            $this->actingAs(User::factory()->subscribed()->create())->post(route('quiz.start', $quiz), ['sound' => $sound]);
             $props = $this->get(route('quiz.play', $quiz))->assertOk()->viewData('page')['props'];
             $map = $props['question']['keyboard_audio'];
             $this->assertCount(60, $map);
@@ -158,7 +158,7 @@ class FindThePitchTest extends TestCase
         foreach (NoteSample::SCIENTIFIC_PITCH_OCTAVES as $octave) {
             $this->recordOctave('harpejji', $octave);
         }
-        $user = User::factory()->create();
+        $user = User::factory()->subscribed()->create();
         $this->actingAs($user)->post(route('quiz.start', $quiz), ['sound' => 'Harpejji']);
         $props = $this->get(route('quiz.play', $quiz))->assertOk()->viewData('page')['props'];
         $map = $props['question']['keyboard_audio'];
@@ -182,7 +182,7 @@ class FindThePitchTest extends TestCase
         foreach (NoteSample::SCIENTIFIC_PITCH_OCTAVES as $octave) {
             $this->recordOctave('voice', $octave);
         }
-        $user = User::factory()->create();
+        $user = User::factory()->subscribed()->create();
         $this->actingAs($user)->post(route('quiz.start', $quiz), ['sound' => 'Voice']);
         $props = $this->get(route('quiz.play', $quiz))->assertOk()->viewData('page')['props'];
         $map = $props['question']['keyboard_audio'];
@@ -204,7 +204,7 @@ class FindThePitchTest extends TestCase
         foreach (NoteSample::SCIENTIFIC_PITCH_OCTAVES as $octave) {
             $this->recordOctave('ensemble-choir', $octave);
         }
-        $user = User::factory()->create();
+        $user = User::factory()->subscribed()->create();
         $this->actingAs($user)->post(route('quiz.start', $quiz), ['sound' => 'Ensemble Choir']);
         $props = $this->get(route('quiz.play', $quiz))->assertOk()->viewData('page')['props'];
         $map = $props['question']['keyboard_audio'];
@@ -223,7 +223,7 @@ class FindThePitchTest extends TestCase
         $quiz = $this->pool();
         $this->recordOctave('piano', 2);
         $this->recordOctave('tuba', 3);
-        $user = User::factory()->create();
+        $user = User::factory()->subscribed()->create();
         $this->actingAs($user)->post(route('quiz.start', $quiz), ['sound' => 'Piano']);
         $attempt = QuizAttempt::where('quiz_id', $quiz->id)->firstOrFail();
         $firstId = $attempt->questionIdAt(1);
@@ -244,7 +244,7 @@ class FindThePitchTest extends TestCase
         $quiz = $this->pool();
         $this->recordOctave('piano', 2);
         $this->recordOctave('piano', 7);
-        $user = User::factory()->create();
+        $user = User::factory()->subscribed()->create();
         $excluded = $quiz->questions()->where('answer', 'G7')->firstOrFail();
         $attempt = QuizAttempt::factory()->create([
             'user_id' => $user->id,
@@ -293,7 +293,7 @@ class FindThePitchTest extends TestCase
         $question->update(['audio_path' => 'notes/voice/fsharp.wav']);
         Storage::disk('public')->put('notes/voice/gm-bank.json', '{}');
         Storage::disk('public')->put('notes/voice/midi-66.wav', 'F sharp 4');
-        $this->actingAs(User::factory()->create())->post(route('quiz.start', $quiz), ['sound' => 'Voice']);
+        $this->actingAs(User::factory()->subscribed()->create())->post(route('quiz.start', $quiz), ['sound' => 'Voice']);
         $props = $this->get(route('quiz.play', $quiz))->assertOk()->viewData('page')['props'];
         $notes = $props['question']['notes'];
         $this->assertStringContainsString('notes/voice/midi-66.wav', $notes[0]['url']);

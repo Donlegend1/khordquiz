@@ -19,9 +19,9 @@ class LeaderboardTest extends TestCase
 
     public function test_members_are_ranked_by_correct_answers_per_period(): void
     {
-        $member = User::factory()->create(['name' => 'Ada Lovelace', 'current_streak' => 4]);
-        $leader = User::factory()->create(['name' => 'Grace Hopper']);
-        $veteran = User::factory()->create(['name' => 'Alan Turing']);
+        $member = User::factory()->subscribed()->create(['name' => 'Ada Lovelace', 'current_streak' => 4]);
+        $leader = User::factory()->subscribed()->create(['name' => 'Grace Hopper']);
+        $veteran = User::factory()->subscribed()->create(['name' => 'Alan Turing']);
 
         $this->playSession($member, correct: 6, total: 8, playedAt: now());
         $this->playSession($leader, correct: 9, total: 10, playedAt: now()->subDays(2));
@@ -43,8 +43,8 @@ class LeaderboardTest extends TestCase
 
     public function test_members_who_have_not_played_still_get_a_rank(): void
     {
-        $member = User::factory()->create();
-        $this->playSession(User::factory()->create(), correct: 5, total: 5, playedAt: now());
+        $member = User::factory()->subscribed()->create();
+        $this->playSession(User::factory()->subscribed()->create(), correct: 5, total: 5, playedAt: now());
 
         $this->actingAs($member)->get(route('leaderboard'))->assertOk()
             ->assertInertia(fn (Assert $page) => $page

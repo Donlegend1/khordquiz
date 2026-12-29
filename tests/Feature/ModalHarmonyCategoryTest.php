@@ -55,7 +55,7 @@ class ModalHarmonyCategoryTest extends TestCase
         $this->assertSame($saved, $quiz->fresh()->getAttributes());
         $this->assertDatabaseCount('quizzes', 2);
         $this->actingAs(User::factory()->admin()->create())->get(route('admin.audio-quiz.lesson', ['modal-harmony', 'major-triads-over-bass']))->assertOk();
-        $page = $this->actingAs(User::factory()->create())->get(route('quiz.category', ['modal-harmony']))->assertOk()->viewData('page')['props'];
+        $page = $this->actingAs(User::factory()->subscribed()->create())->get(route('quiz.category', ['modal-harmony']))->assertOk()->viewData('page')['props'];
         $this->assertCount(8, $page['quizzes']);
         $this->assertFalse($page['quizzes'][0]['available']);
         $this->post(route('quiz.start', $quiz))->assertNotFound();

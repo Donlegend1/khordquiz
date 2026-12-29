@@ -107,7 +107,7 @@ class TwoFiveOneExtensionLiveMixTest extends TestCase
         $this->assertFalse(TwoFiveOneExtensionSamples::answersMatch('2 Minor 7(♭5) - 5 Dominant 7th - 1 Major 7th', $correct));
         $quiz = Quiz::factory()->create(['title' => TwoFiveOneExtensionSamples::TITLE, 'category' => 'Chord Progressions', 'question_count' => 1]);
         $quiz->questions()->create(['position' => 1, 'prompt' => 'Choose extensions', 'answer' => $correct, 'choices' => []]);
-        $this->actingAs(User::factory()->create())->post(route('quiz.start', $quiz))->assertRedirect();
+        $this->actingAs(User::factory()->subscribed()->create())->post(route('quiz.start', $quiz))->assertRedirect();
         $this->post(route('quiz.answer', $quiz), ['choice' => $reordered])->assertRedirect();
         $this->assertSame(1, $quiz->attempts()->firstOrFail()->correct_answers);
     }

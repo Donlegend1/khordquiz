@@ -26,7 +26,7 @@ class NotificationsTest extends TestCase
 
     public function test_members_see_only_their_own_notifications_newest_first(): void
     {
-        $member = User::factory()->create();
+        $member = User::factory()->subscribed()->create();
         $member->notify(new PerfectScore('Diatonic Intervals'));
         $this->travel(1)->minutes();
         $member->notify(new PerfectScore('C Root Position'));
@@ -45,7 +45,7 @@ class NotificationsTest extends TestCase
 
     public function test_members_can_mark_one_or_all_notifications_read(): void
     {
-        $member = User::factory()->create();
+        $member = User::factory()->subscribed()->create();
         $member->notify(new PerfectScore('One'));
         $member->notify(new PerfectScore('Two'));
         $first = $member->notifications()->first();
@@ -60,18 +60,18 @@ class NotificationsTest extends TestCase
 
     public function test_members_cannot_mark_someone_elses_notification_read(): void
     {
-        $owner = User::factory()->create();
+        $owner = User::factory()->subscribed()->create();
         $owner->notify(new PerfectScore('Mine'));
         $notification = $owner->notifications()->first();
 
-        $this->actingAs(User::factory()->create())->patch(route('notifications.read', $notification->id));
+        $this->actingAs(User::factory()->subscribed()->create())->patch(route('notifications.read', $notification->id));
 
         $this->assertNull($notification->fresh()->read_at);
     }
 
     public function test_a_perfect_quiz_from_the_app_creates_a_notification_but_a_partial_one_does_not(): void
     {
-        $member = User::factory()->create();
+        $member = User::factory()->subscribed()->create();
         Sanctum::actingAs($member);
         $slug = rawurlencode('Relative Tone Pitch no1');
 
@@ -84,7 +84,7 @@ class NotificationsTest extends TestCase
 
     public function test_a_recorded_payment_creates_a_notification(): void
     {
-        $member = User::factory()->create();
+        $member = User::factory()->subscribed()->create();
 
         SubscriptionPayment::query()->create(['user_id' => $member->id, 'amount' => '$49.99', 'plan' => 'Premium · Yearly', 'status' => 'Paid', 'paid_on' => 'Nov 19, 2026']);
 
@@ -95,11 +95,11 @@ class NotificationsTest extends TestCase
 
     public function test_trials_ending_soon_are_notified_once(): void
     {
-        $endingSoon = User::factory()->create();
+        $endingSoon = User::factory()->subscribed()->create();
         Subscription::forUser($endingSoon)->update(['access' => 'trial', 'plan_id' => 'yearly', 'trial_ends_at' => now()->addDays(2)->subHour()]);
-        $endingLater = User::factory()->create();
+        $endingLater = User::factory()->subscribed()->create();
         Subscription::forUser($endingLater)->update(['access' => 'trial', 'plan_id' => 'yearly', 'trial_ends_at' => now()->addDays(5)]);
-        $cancelled = User::factory()->create();
+        $cancelled = User::factory()->subscribed()->create();
         Subscription::forUser($cancelled)->update(['access' => 'trial', 'plan_id' => 'yearly', 'trial_cancelled' => true, 'trial_ends_at' => now()->addDay()]);
 
         $this->artisan('notifications:trial-ending')->assertSuccessful();
@@ -114,7 +114,7 @@ class NotificationsTest extends TestCase
 
     public function test_the_sender_is_notified_when_a_friend_finishes_their_challenge(): void
     {
-        $sender = User::factory()->create();
+        $sender = User::factory()->subscribed()->create();
         $sent = Challenge::query()->create(['user_id' => $sender->id, 'mine' => true, 'slug' => 'Relative Tone Pitch no1', 'total' => 25, 'from_name' => 'Me', 'from_score' => 18, 'sent_at' => now()]);
         $received = Challenge::query()->create(['user_id' => $sender->id, 'mine' => false, 'slug' => 'Relative Tone Pitch no1', 'total' => 25, 'from_name' => 'Ada L.', 'from_score' => 20, 'sent_at' => now()]);
         Sanctum::actingAs($sender);
@@ -133,8 +133,8 @@ class NotificationsTest extends TestCase
     public function test_admins_can_announce_new_content_to_every_active_member(): void
     {
         $admin = User::factory()->admin()->create();
-        $member = User::factory()->create();
-        $suspended = User::factory()->create(['suspended_at' => now()]);
+        $member = User::factory()->subscribed()->create();
+        $suspended = User::factory()->subscribed()->create(['suspended_at' => now()]);
 
         $this->actingAs($member)->post(route('admin.announcements.store'), ['title' => 'Nope', 'body' => 'Nope'])->assertForbidden();
         $this->actingAs($admin)->post(route('admin.announcements.store'), ['title' => 'New', 'body' => 'Body', 'url' => 'javascript:alert(1)'])
@@ -155,7 +155,7 @@ class NotificationsTest extends TestCase
 
     public function test_new_content_can_be_announced_from_the_command_line(): void
     {
-        $member = User::factory()->create();
+        $member = User::factory()->subscribed()->create();
 
         $this->artisan('notifications:announce', ['title' => 'New feature', 'body' => 'Try the mistakes review.'])
             ->expectsOutput('Announcement sent to 1 member.')
@@ -166,7 +166,7 @@ class NotificationsTest extends TestCase
 
     public function test_the_app_can_read_and_clear_the_notification_feed(): void
     {
-        $member = User::factory()->create();
+        $member = User::factory()->subscribed()->create();
         $member->notify(new PerfectScore('Intervals #1'));
         $member->notify(new PerfectScore('Intervals #2'));
         User::factory()->create()->notify(new PerfectScore('Someone else'));

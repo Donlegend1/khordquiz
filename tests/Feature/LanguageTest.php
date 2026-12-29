@@ -15,7 +15,7 @@ class LanguageTest extends TestCase
 
     public function test_members_default_to_english(): void
     {
-        $user = User::factory()->create(['language' => null]);
+        $user = User::factory()->subscribed()->create(['language' => null]);
 
         $this->actingAs($user)
             ->get(route('settings'))
@@ -28,7 +28,7 @@ class LanguageTest extends TestCase
 
     public function test_member_can_switch_language_and_the_ui_follows(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->subscribed()->create();
 
         $this->actingAs($user)
             ->patch(route('settings.language'), ['language' => 'Français'])
@@ -47,7 +47,7 @@ class LanguageTest extends TestCase
 
     public function test_unknown_languages_are_rejected(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->subscribed()->create();
 
         $this->actingAs($user)
             ->patch(route('settings.language'), ['language' => 'Klingon'])

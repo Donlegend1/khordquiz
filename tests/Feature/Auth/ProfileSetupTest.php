@@ -56,7 +56,7 @@ class ProfileSetupTest extends TestCase
 
     public function test_member_who_has_not_set_up_their_profile_is_sent_there_after_signing_in(): void
     {
-        $user = User::factory()->withoutProfileSetup()->create();
+        $user = User::factory()->withoutProfileSetup()->subscribed()->create();
 
         $this->post('/login', ['email' => $user->email, 'password' => 'password'])
             ->assertRedirect(route('dashboard', absolute: false));
@@ -68,7 +68,7 @@ class ProfileSetupTest extends TestCase
 
     public function test_member_reaches_the_dashboard_once_their_profile_is_set_up(): void
     {
-        $user = User::factory()->withoutProfileSetup()->create();
+        $user = User::factory()->withoutProfileSetup()->subscribed()->create();
 
         $this->actingAs($user)->post('/profile-setup', [
             'avatar' => 'piano',

@@ -79,8 +79,8 @@ class QuizResultsReviewTest extends TestCase
     {
         $quiz = Quiz::factory()->create(['question_count' => 1]);
         QuizQuestion::factory()->create(['quiz_id' => $quiz->id, 'position' => 1, 'answer' => 'C', 'choices' => ['C', 'D']]);
-        $owner = User::factory()->create();
+        $owner = User::factory()->subscribed()->create();
         $this->playThrough($owner, $quiz, ['C']);
-        $this->actingAs(User::factory()->create())->get(route('quiz.results', $quiz))->assertNotFound();
+        $this->actingAs(User::factory()->subscribed()->create())->get(route('quiz.results', $quiz))->assertNotFound();
     }
 }

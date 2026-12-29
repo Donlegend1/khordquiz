@@ -90,7 +90,7 @@ class DiatonicSeventhProgressionTest extends TestCase
         $this->assertCount(24, $notes);
         $admin = $this->actingAs(User::factory()->admin()->create())->get(route('admin.audio-quiz.lesson', ['chord-progressions', 'diatonic-progression-2']))->assertOk()->viewData('page')['props'];
         $this->assertCount(24, $admin['quiz']['questions'][0]['audio_variants'][0]['notes']);
-        $this->actingAs(User::factory()->create())->post(route('quiz.start', $quiz), ['sound' => 'Piano'])->assertRedirect();
+        $this->actingAs(User::factory()->subscribed()->create())->post(route('quiz.start', $quiz), ['sound' => 'Piano'])->assertRedirect();
         $member = $this->get(route('quiz.play', $quiz))->assertOk()->viewData('page')['props'];
         $this->assertCount(24, $member['question']['notes']);
         $this->post(route('quiz.answer', $quiz), ['choice' => $quiz->questions()->whereKey($quiz->attempts()->firstOrFail()->questionIdAt(1))->firstOrFail()->answer])->assertRedirect();

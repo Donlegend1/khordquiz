@@ -150,7 +150,7 @@ class MajorModeVoicingLiveMixTest extends TestCase
         }
         mt_srand(2026);
         try {
-            $this->actingAs(User::factory()->create())->post(route('quiz.start', $quiz))->assertRedirect();
+            $this->actingAs(User::factory()->subscribed()->create())->post(route('quiz.start', $quiz))->assertRedirect();
         } finally {
             mt_srand();
         }
@@ -221,7 +221,7 @@ class MajorModeVoicingLiveMixTest extends TestCase
         $scale = Quiz::factory()->create(['title' => MajorModeVoicingSamples::TITLE, 'category' => 'Scales']);
         $scale->questions()->create(['position' => 1, 'prompt' => 'Keep scale', 'answer' => 'Keep scale', 'choices' => []]);
         $scaleBefore = $scale->fresh()->load('questions')->toJson();
-        $user = User::factory()->create();
+        $user = User::factory()->subscribed()->create();
         $this->actingAs($user)->post(route('quiz.start', $quiz))->assertRedirect();
         $this->assertSame(1, $quiz->attempts()->count());
         ob_start();

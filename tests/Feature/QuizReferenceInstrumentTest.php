@@ -97,7 +97,7 @@ class QuizReferenceInstrumentTest extends TestCase
             'reference_audio_tracks' => [['id' => 'piano', 'path' => 'reference-scales/piano.wav', 'label' => 'C Major Scale', 'sound' => 'Piano']],
         ]);
         $quiz->questions()->create(['position' => 1, 'prompt' => 'Listen.', 'answer' => 'Do', 'choices' => ['Do', 'Re']]);
-        $this->actingAs(User::factory()->create(['default_instrument' => 'Upright Piano']));
+        $this->actingAs(User::factory()->subscribed()->create(['default_instrument' => 'Upright Piano']));
         $props = $this->get(route('quiz.category', ['relative-pitch']))->assertOk()->viewData('page')['props'];
         $row = collect($props['quizzes'])->firstWhere('slug', $quiz->slug);
 
@@ -117,7 +117,7 @@ class QuizReferenceInstrumentTest extends TestCase
             'category' => 'Relative Pitch', 'title' => 'Relative Tone Pitch #1', 'is_published' => true,
             'reference_audio_tracks' => [['id' => 'piano', 'path' => 'reference-scales/piano.wav', 'label' => 'C Major Scale', 'sound' => 'Piano']],
         ]);
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->subscribed()->create());
 
         $groupId = (new ReferenceAudioTracks)->pool($quiz->reference_audio_tracks)[0]['id'];
 

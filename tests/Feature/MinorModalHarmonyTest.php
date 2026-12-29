@@ -96,7 +96,7 @@ class MinorModalHarmonyTest extends TestCase
             $answer = $source[$id][0];
             $question = $quiz->questions()->create(['position' => 1, 'prompt' => 'Keep original', 'answer' => $answer, 'choices' => ModalHarmonySamples::choices($number)]);
             $question->audioVariants()->create(['sound' => 'Piano', 'audio_path' => ModalHarmonySamples::PREFIX.'/'.ModalHarmonySamples::group($number).'/piano/c-'.$id.'-v1.wav']);
-            $this->actingAs(User::factory()->create())->post(route('quiz.start', $quiz))->assertRedirect();
+            $this->actingAs(User::factory()->subscribed()->create())->post(route('quiz.start', $quiz))->assertRedirect();
             $major[$quiz->id] = $quiz->fresh()->load(['questions.audioVariants', 'attempts'])->toJson();
         }
         $unrelated = Quiz::factory()->create(['category' => 'Scales', 'title' => 'Modal Harmony #5']);

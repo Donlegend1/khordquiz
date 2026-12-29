@@ -123,7 +123,7 @@ class ModalVoicingPairsTest extends TestCase
                 $this->assertSame($lesson['choices'], $question->choices);
                 $this->assertCount(count(ModalVoicingLessons::sounds($lesson['title'])), $question->audioVariants);
             }
-            $this->actingAs(User::factory()->create())->post(route('quiz.start', $quiz))->assertRedirect();
+            $this->actingAs(User::factory()->subscribed()->create())->post(route('quiz.start', $quiz))->assertRedirect();
             $this->assertCount(25, $quiz->attempts()->firstOrFail()->question_sequence);
             $answer = $quiz->questions()->findOrFail($quiz->attempts()->firstOrFail()->question_sequence[0])->answer;
             $this->post(route('quiz.answer', $quiz), ['choice' => $answer])->assertRedirect();

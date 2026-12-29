@@ -252,24 +252,22 @@ class QuizCatalog
             return $soundsByQuiz[$title];
         }
 
-        // Basic Triads and Add 9 got Trombone, Saxophone (Brass) and Celesta,
-        // Vibraphone (Percussion) recorded first — Marimba was already in
-        // $chordInstruments. Other chord categories don't have this audio
-        // yet, so they keep the shared $chordInstruments list until each
-        // gets the same build.
-        $fullBrassPercussionInstruments = [...$chordInstruments, 'Saxophone', 'Trombone', 'Celesta', 'Vibraphone'];
+        // Every instrument but the bass register: these chords are live-mixed
+        // from each instrument's own note bank, and each question only offers
+        // an instrument whose recorded range covers that chord.
+        $chordInstrumentsWithoutBass = array_values(array_diff(self::allInstruments(), ['Bass Guitar', 'Upright Bass', 'Tuba']));
 
         $instrumentsByCategory = [
-            'Basic Triads' => $fullBrassPercussionInstruments,
-            'Add 9' => $fullBrassPercussionInstruments,
-            '7th Degree Chords' => $fullBrassPercussionInstruments,
-            'Secondary 7th Chords' => $fullBrassPercussionInstruments,
-            '9th Degree Chords' => $fullBrassPercussionInstruments,
-            'Secondary 9th Chords' => $fullBrassPercussionInstruments,
-            '11th Degree Chords' => $fullBrassPercussionInstruments,
-            'Secondary 11th Chords' => $fullBrassPercussionInstruments,
-            '13th Degree Chords' => $fullBrassPercussionInstruments,
-            'Chord Tone Recognition' => array_values(array_diff(self::allInstruments(), ['Bass Guitar', 'Upright Bass', 'Tuba'])),
+            'Basic Triads' => $chordInstrumentsWithoutBass,
+            'Add 9' => $chordInstrumentsWithoutBass,
+            '7th Degree Chords' => $chordInstrumentsWithoutBass,
+            'Secondary 7th Chords' => $chordInstrumentsWithoutBass,
+            '9th Degree Chords' => $chordInstrumentsWithoutBass,
+            'Secondary 9th Chords' => $chordInstrumentsWithoutBass,
+            '11th Degree Chords' => $chordInstrumentsWithoutBass,
+            'Secondary 11th Chords' => $chordInstrumentsWithoutBass,
+            '13th Degree Chords' => $chordInstrumentsWithoutBass,
+            'Chord Tone Recognition' => $chordInstrumentsWithoutBass,
             'Major Chord Extensions' => $chordInstruments,
             'Minor Chord Extensions' => $chordInstruments,
             'Dominant Chord Extensions' => $chordInstruments,

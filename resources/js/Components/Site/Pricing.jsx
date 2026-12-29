@@ -1,26 +1,21 @@
 import Eyebrow from '@/Components/Site/Eyebrow';
 import { tk, useTrans } from '@/lib/i18n';
 
-// Mirrors the app's own paywall exactly (app/paywall/[screen].tsx PLANS,
-// src/lib/subscription.ts PLAN_INFO/TRIAL_DAYS/INCLUDED) — same plans,
-// prices, discount and trial length. Purchases only happen through the App
-// Store / Google Play inside the app, so every CTA here just leads to the
-// download section rather than a web checkout that doesn't exist yet.
+// How each plan card reads. Prices come from App\Support\Plans (the `plans` prop), so
+// they always match checkout, structured data and llms.txt.
 const PLANS = [
-    { id: 'monthly', tier: tk('Standard'), title: tk('Monthly'), price: '$5.99', period: tk('/month'), subtitle: tk('Billed every month'), trial: true },
+    { id: 'monthly', tier: tk('Standard'), title: tk('Monthly'), period: tk('/month'), subtitle: tk('Billed every month'), trial: true },
     {
         id: 'yearly',
         tier: tk('Standard'),
         title: tk('Yearly'),
-        price: '$49.99',
         period: tk('/year'),
-        originalPrice: '$70.99', // shown with the period, struck through
         badge: tk('30% OFF'),
         subtitle: tk('Billed every year'),
         trial: true,
         highlight: true,
     },
-    { id: 'lifetime', tier: tk('Premium'), title: tk('Lifetime'), price: '$99.99', period: tk('once'), subtitle: tk('Pay once, use forever'), trial: false },
+    { id: 'lifetime', tier: tk('Premium'), title: tk('Lifetime'), period: tk('once'), subtitle: tk('Pay once, use forever'), trial: false },
 ];
 
 const INCLUDED = [
@@ -30,7 +25,10 @@ const INCLUDED = [
     tk('Personal For You recommendations'),
 ];
 
-export default function Pricing() {
+// "$49.99/year" → "$49.99"; the card shows the period itself, translated.
+const amount = (price) => price?.split('/')[0];
+
+export default function Pricing({ plans, signupsOpen = true }) {
     const t = useTrans();
 
     return (
@@ -51,7 +49,7 @@ export default function Pricing() {
 
                 <div className="mx-auto mt-12 grid max-w-5xl gap-6 lg:mt-16 lg:grid-cols-3">
                     {PLANS.map((plan) => (
-                        <PlanCard key={plan.id} plan={plan} />
+                        <PlanCard key={plan.id} plan={{ ...plan, price: amount(plans[plan.id].price), originalPrice: amount(plans[plan.id].original_price) }} signupsOpen={signupsOpen} />
                     ))}
                 </div>
 
@@ -71,7 +69,7 @@ export default function Pricing() {
     );
 }
 
-function PlanCard({ plan }) {
+function PlanCard({ plan, signupsOpen }) {
     const t = useTrans();
     const isLifetime = plan.id === 'lifetime';
 
@@ -107,7 +105,7 @@ function PlanCard({ plan }) {
             <p className={`relative text-xs font-bold uppercase tracking-wide ${isLifetime ? 'text-amber-300' : 'text-neutral-400'}`}>
                 {t(plan.tier)}
             </p>
-            <p className={`relative mt-1 text-xl font-bold ${isLifetime ? 'text-white' : 'text-neutral-900'}`}>{t(plan.title)}</p>
+            <h3 className={`relative mt-1 text-xl font-bold ${isLifetime ? 'text-white' : 'text-neutral-900'}`}>{t(plan.title)}</h3>
 
             {/* Price sits in the middle of the card's free space, between the
                 header above and the badge+button group pinned below. */}
@@ -139,18 +137,29 @@ function PlanCard({ plan }) {
                 )}
             </div>
 
-            <a
-                href={route('signup', { plan: plan.id })}
-                className={`relative mt-6 block rounded-xl py-3 text-center text-sm font-bold transition ${
-                    isLifetime
-                        ? 'bg-amber-400 text-neutral-900 hover:bg-amber-300'
-                        : plan.highlight
-                          ? 'bg-brand text-white hover:bg-brand-dark'
-                          : 'bg-neutral-100 text-neutral-900 hover:bg-neutral-200'
-                }`}
-            >
-                {plan.trial ? t('Start Free Trial') : t('Get Lifetime')}
-            </a>
+            {signupsOpen ? (
+                <a
+                    href={route('signup', { plan: plan.id })}
+                    className={`relative mt-6 block rounded-xl py-3 text-center text-sm font-bold transition ${
+                        isLifetime
+                            ? 'bg-amber-400 text-neutral-900 hover:bg-amber-300'
+                            : plan.highlight
+                              ? 'bg-brand text-white hover:bg-brand-dark'
+                              : 'bg-neutral-100 text-neutral-900 hover:bg-neutral-200'
+                    }`}
+                >
+                    {plan.trial ? t('Start Free Trial') : t('Get Lifetime')}
+                </a>
+            ) : (
+                // Admin → Site settings has sign-ups switched off.
+                <p
+                    className={`relative mt-6 block rounded-xl py-3 text-center text-sm font-bold ${
+                        isLifetime ? 'bg-white/10 text-white/60' : 'bg-neutral-100 text-neutral-500'
+                    }`}
+                >
+                    {t('Sign-ups opening soon')}
+                </p>
+            )}
         </div>
     );
 }

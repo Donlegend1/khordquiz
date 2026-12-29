@@ -41,9 +41,29 @@ class SiteSettingsTest extends TestCase
         $this->assertFalse(Setting::appsAvailable());
     }
 
+    public function test_admin_can_close_signups_and_open_them_again(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)
+            ->get(route('admin.site-settings.index'))
+            ->assertInertia(fn (Assert $page) => $page->where('signupsOpen', true));
+
+        $this->actingAs($admin)
+            ->put(route('admin.site-settings.update'), ['signups_open' => false])
+            ->assertRedirect();
+
+        $this->assertFalse(Setting::signupsOpen());
+        $this->assertFalse(Setting::appsAvailable());
+
+        $this->actingAs($admin)->put(route('admin.site-settings.update'), ['signups_open' => true]);
+
+        $this->assertTrue(Setting::signupsOpen());
+    }
+
     public function test_non_admin_cannot_change_site_settings(): void
     {
-        $member = User::factory()->create();
+        $member = User::factory()->subscribed()->create();
 
         $this->actingAs($member)->get(route('admin.site-settings.index'))->assertForbidden();
         $this->actingAs($member)->put(route('admin.site-settings.update'), ['apps_available' => true])->assertForbidden();

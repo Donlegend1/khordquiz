@@ -172,7 +172,7 @@ class DiatonicProgressionLiveMixTest extends TestCase
         $props = $this->actingAs(User::factory()->admin()->create())->get(route('admin.audio-quiz.lesson', ['chord-progressions', 'diatonic-progression-1']))->assertOk()->viewData('page')['props'];
         $preview = collect($props['quiz']['questions'][0]['missing_instrument_previews'])->firstWhere('sound', 'Piano');
         $this->assertCount(20, $preview['notes']);
-        $this->actingAs(User::factory()->create())->post(route('quiz.start', $quiz), ['sound' => 'Piano'])->assertRedirect();
+        $this->actingAs(User::factory()->subscribed()->create())->post(route('quiz.start', $quiz), ['sound' => 'Piano'])->assertRedirect();
         $member = $this->get(route('quiz.play', $quiz))->assertOk()->viewData('page')['props'];
         $this->assertSame($preview['notes'], $member['question']['notes']);
         $this->post(route('quiz.answer', $quiz), ['choice' => $question->answer])->assertRedirect();

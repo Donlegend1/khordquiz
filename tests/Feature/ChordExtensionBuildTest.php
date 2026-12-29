@@ -193,7 +193,7 @@ class ChordExtensionBuildTest extends TestCase
         foreach ($previews as $preview) {
             $this->assertEmpty(array_intersect(['Bass Guitar', 'Upright Bass', 'Tuba'], array_column($preview['missing_instrument_previews'], 'sound')));
         }
-        $this->actingAs(User::factory()->create())->post(route('quiz.start', $quiz), ['sound' => 'Piano'])->assertRedirect();
+        $this->actingAs(User::factory()->subscribed()->create())->post(route('quiz.start', $quiz), ['sound' => 'Piano'])->assertRedirect();
         $member = $this->get(route('quiz.play', $quiz))->assertOk()->viewData('page')['props'];
         $question = $member['question'];
         $questionId = QuizAttempt::where('quiz_id', $quiz->id)->firstOrFail()->question_sequence[0];

@@ -12,6 +12,7 @@
 import { readFileSync, readdirSync, statSync, writeFileSync, existsSync } from 'node:fs';
 import { join, extname } from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { translateGuideHtml } from '../resources/js/lib/guideText.js';
 
 const ROOT = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const LOCALES = ['fr', 'es', 'pt', 'de', 'nl', 'it', 'ko', 'zh', 'hi', 'ja'];
@@ -83,6 +84,23 @@ const collectGuide = (value, field) => {
 };
 for (const file of readdirSync(join(ROOT, 'resources/js/data')).filter((name) => /Guides\.json$/.test(name))) {
     collectGuide(JSON.parse(readFileSync(join(ROOT, 'resources/js/data', file), 'utf8')), '');
+}
+
+// Public site copy shared with the server (App\Support\Seo\PublicContent): category and
+// path names are keys of categories.json already collected from quizCatalog.js.
+const collectStrings = (value) => {
+    if (typeof value === 'string') keys.add(value);
+    else Object.values(value).forEach(collectStrings);
+};
+for (const file of walk(join(ROOT, 'resources/js/data/site'), ['.json'])) collectStrings(JSON.parse(readFileSync(file, 'utf8')));
+
+// Illustrated guides (docs/guides/*.html) are translated by the same function the
+// page uses, so the keys collected here are exactly the ones it looks up.
+for (const file of walk(join(ROOT, 'docs/guides'), ['.html'])) {
+    translateGuideHtml(readFileSync(file, 'utf8'), (key) => {
+        keys.add(key);
+        return key;
+    });
 }
 
 // Answer labels (chord qualities, inversions, intervals, modes…) live as plain

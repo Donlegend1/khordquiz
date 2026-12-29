@@ -251,6 +251,75 @@ class PaddleSubscriptionSync
     }
 
     /**
+     * A refund or chargeback (Paddle "adjustment"), once it's approved. The
+     * payment's line in the billing history is relabelled. A Lifetime purchase
+     * that is fully refunded or charged back loses its access (and gets it back
+     * if the chargeback is reversed). A charged-back recurring plan is cancelled
+     * straight away; other refunds of recurring payments leave the plan running,
+     * since Paddle doesn't cancel a subscription when one payment is refunded.
+     *
+     * @param  array<string, mixed>  $adjustment
+     */
+    public function applyAdjustment(array $adjustment): void
+    {
+        $action = $adjustment['action'] ?? null;
+        $transactionId = $adjustment['transaction_id'] ?? null;
+
+        if (($adjustment['status'] ?? null) !== 'approved' || ! $transactionId
+            || ! in_array($action, ['refund', 'chargeback', 'chargeback_reverse'], true)) {
+            return;
+        }
+
+        $isFullRefund = $action === 'refund' && ($adjustment['type'] ?? null) === 'full';
+        $revokes = $action === 'chargeback' || $isFullRefund;
+
+        SubscriptionPayment::query()->where('stripe_invoice_id', $transactionId)->update(['status' => match (true) {
+            $action === 'chargeback' => 'Chargeback',
+            $action === 'chargeback_reverse' => 'Paid',
+            $isFullRefund => 'Refunded',
+            default => 'Partially refunded',
+        }]);
+
+        $transaction = $this->paddle->getTransaction($transactionId);
+        $subscription = $this->subscriptionForCustomer(
+            $adjustment['customer_id'] ?? $transaction['customer_id'] ?? null,
+            $transaction['custom_data']['user_id'] ?? null,
+        );
+
+        if ($subscription === null) {
+            Log::warning('Paddle adjustment for an unknown customer.', ['adjustment' => $adjustment['id'] ?? null, 'transaction' => $transactionId]);
+
+            return;
+        }
+
+        $paddleSubscriptionId = $transaction['subscription_id'] ?? null;
+
+        if ($this->planForTransaction($transaction) === 'lifetime' && empty($paddleSubscriptionId)) {
+            if ($subscription->plan_id !== 'lifetime') {
+                return;
+            }
+
+            if ($revokes) {
+                $subscription->update(['status' => 'expired']);
+            } elseif ($action === 'chargeback_reverse') {
+                $subscription->update(['status' => 'active', 'access' => 'paid']);
+            }
+
+            return;
+        }
+
+        if ($action === 'chargeback' && $paddleSubscriptionId && $paddleSubscriptionId === $subscription->paddle_subscription_id) {
+            $paddleSubscription = $this->paddle->getSubscription($paddleSubscriptionId);
+
+            if (($paddleSubscription['status'] ?? null) !== 'canceled') {
+                $paddleSubscription = $this->paddle->cancelSubscription($paddleSubscriptionId, 'immediately');
+            }
+
+            $this->syncSubscription($paddleSubscription, $subscription);
+        }
+    }
+
+    /**
      * @param  array<string, mixed>  $transaction
      */
     private function grantLifetime(Subscription $subscription, array $transaction): void

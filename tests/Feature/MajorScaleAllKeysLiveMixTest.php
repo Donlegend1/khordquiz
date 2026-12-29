@@ -153,7 +153,7 @@ class MajorScaleAllKeysLiveMixTest extends TestCase
             }
         }
         $this->assertSame(3, Quiz::count());
-        $this->actingAs(User::factory()->create())->post(route('quiz.start', $quiz))->assertRedirect();
+        $this->actingAs(User::factory()->subscribed()->create())->post(route('quiz.start', $quiz))->assertRedirect();
         $attempt = $quiz->attempts()->firstOrFail();
         $this->assertCount(25, $attempt->question_sequence);
         $this->assertCount(25, array_unique($attempt->question_sequence));

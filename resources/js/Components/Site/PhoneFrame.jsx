@@ -1,5 +1,6 @@
-// iPhone-style frame around a 589×1280 app screenshot. Size it via className (width).
-export default function PhoneFrame({ src, alt, children, className = '', compact = false, loading = 'lazy' }) {
+// iPhone-style frame around an app screenshot. Size it via className (width); imageSize is the
+// file's own width and height, which keeps the page from jumping while it loads.
+export default function PhoneFrame({ src, alt, children, className = '', compact = false, loading = 'lazy', imageSize = [589, 1280] }) {
     return (
         <div className={`relative ${className}`}>
             {/* Side buttons */}
@@ -18,9 +19,10 @@ export default function PhoneFrame({ src, alt, children, className = '', compact
                     src={src}
                     alt={alt}
                     className={`block w-full ${compact ? 'rounded-[22px]' : 'rounded-[38px]'}`}
-                    width="589"
-                    height="1280"
+                    width={imageSize[0]}
+                    height={imageSize[1]}
                     loading={loading}
+                    fetchpriority={loading === 'eager' ? 'high' : undefined}
                 />}
             </div>
         </div>

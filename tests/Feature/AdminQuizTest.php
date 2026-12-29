@@ -41,7 +41,7 @@ class AdminQuizTest extends TestCase
 
     public function test_members_cannot_manage_quizzes(): void
     {
-        $member = User::factory()->create();
+        $member = User::factory()->subscribed()->create();
 
         $this->actingAs($member)
             ->get(route('admin.quizzes.create'))

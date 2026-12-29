@@ -35,6 +35,7 @@ use App\Support\IonianLydianScaleSamples;
 use App\Support\IonianScaleAllKeysSamples;
 use App\Support\IonianScaleSamples;
 use App\Support\IonianVoicingSamples;
+use App\Support\KeyRecordings;
 use App\Support\LocrianScaleAllKeysSamples;
 use App\Support\LocrianScaleSamples;
 use App\Support\LocrianVoicingSamples;
@@ -76,8 +77,10 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -280,6 +283,9 @@ class QuizController extends Controller
                     ? (int) round(($attempt->correct_answers / max(1, $quiz->question_count)) * 100)
                     : ($lastSession ? (int) round(($lastSession->correct / $lastSession->total) * 100) : null),
                 'stopped_at_question' => $attempt?->stopped_at_question,
+                // Continue has to offer the recording type the saved questions
+                // came from, or resuming would redraw them.
+                'resumeSound' => $this->isKeyFindingQuiz($quiz) && $attempt?->status === QuizAttempt::STATUS_IN_PROGRESS ? $attempt->sound : null,
                 'bookmarked' => $mark?->bookmarked ?? false,
                 'manuallyCompleted' => $mark?->completed ?? false,
             ];
@@ -400,7 +406,6 @@ class QuizController extends Controller
     {
         $this->ensurePublished($quiz);
         $user = $request->user();
-        $sound = $this->resolveSound($request, $quiz);
 
         // The schema allows only one attempt per user per quiz (a unique index
         // on user_id + quiz_id). Completed runs are archived with individual
@@ -416,6 +421,12 @@ class QuizController extends Controller
             return redirect()->route('quiz.play', $quiz);
         }
 
+        // Resuming a key-finding attempt without naming a recording type keeps
+        // the one its saved questions were drawn from.
+        $sound = $this->isKeyFindingQuiz($quiz) && $attempt?->status === QuizAttempt::STATUS_IN_PROGRESS && $attempt->sound && ! $request->filled('sound')
+            ? $attempt->sound
+            : $this->resolveSound($request, $quiz);
+
         if (! $attempt) {
             QuizAttempt::query()->create([
                 'user_id' => $user->id,
@@ -429,13 +440,16 @@ class QuizController extends Controller
                 'last_played_at' => now(),
             ]);
         } elseif ($attempt->status === QuizAttempt::STATUS_COMPLETED) {
+            // Drawn first: if the pool can't fill an attempt, the finished
+            // run has to stay as it is.
+            $questionSequence = $this->buildQuestionSequence($quiz, $sound);
             $this->archiveCompletedAttempt($attempt);
             $attempt->answers()->delete();
             $attempt->update([
                 'challenge_id' => null,
                 'status' => QuizAttempt::STATUS_IN_PROGRESS,
                 'stopped_at_question' => 1,
-                'question_sequence' => $this->buildQuestionSequence($quiz, $sound),
+                'question_sequence' => $questionSequence,
                 'reference_note_sequence' => $this->buildReferenceNoteSequence($quiz),
                 'sound' => $sound,
                 'correct_answers' => 0,
@@ -443,36 +457,8 @@ class QuizController extends Controller
                 'completed_at' => null,
             ]);
         } else {
-            if ($quiz->title === 'Find the Pitch') {
-                $gradedCount = $attempt->stopped_at_question - 1;
-                if ($request->session()->has($this->feedbackSessionKey($attempt, $attempt->stopped_at_question))) {
-                    $gradedCount++;
-                }
-                $slug = $sound ? QuizCatalog::SOUND_SLUGS[$sound] ?? null : null;
-                $remainingIds = array_slice($attempt->question_sequence ?? [], $gradedCount);
-                $hasUnavailablePitch = $quiz->questions()->whereIn('id', $remainingIds)->get()
-                    ->contains(fn (QuizQuestion $question) => $slug === null || NoteSample::fromScientificPitchAnswer($question->answer, $slug) === null);
-                if ($attempt->sound !== $sound || $hasUnavailablePitch) {
-                    $attempt->question_sequence = array_merge(
-                        array_slice($attempt->question_sequence ?? [], 0, $gradedCount),
-                        array_slice($this->buildQuestionSequence($quiz, $sound), 0, max(0, $quiz->question_count - $gradedCount)),
-                    );
-                }
-            }
-            if ($this->isKeyFindingQuiz($quiz) && $sound && $sound !== 'All') {
-                // Questions already answered stay; the rest are redrawn from
-                // the chosen recording type if any belong to another one.
-                $gradedCount = $attempt->stopped_at_question - 1;
-                if ($request->session()->has($this->feedbackSessionKey($attempt, $attempt->stopped_at_question))) {
-                    $gradedCount++;
-                }
-                $remainingIds = array_slice($attempt->question_sequence ?? [], $gradedCount);
-                if ($quiz->questions()->whereIn('id', $remainingIds)->where(fn ($query) => $query->whereNull('sound')->orWhere('sound', '!=', $sound))->exists()) {
-                    $attempt->question_sequence = array_merge(
-                        array_slice($attempt->question_sequence ?? [], 0, $gradedCount),
-                        array_slice($this->buildQuestionSequence($quiz, $sound), 0, max(0, $quiz->question_count - $gradedCount)),
-                    );
-                }
+            if ($this->isKeyFindingQuiz($quiz) || $quiz->title === 'Find the Pitch') {
+                $this->refreshRecordingSequence($request, $quiz, $attempt, $sound);
             }
             // Resuming an in-progress attempt — the preview's sound picker is shown
             // (and re-choosable) every time, so pick up whatever's selected now
@@ -489,6 +475,32 @@ class QuizController extends Controller
         }
 
         return redirect()->route('quiz.play', $quiz);
+    }
+
+    private function refreshRecordingSequence(Request $request, Quiz $quiz, QuizAttempt $attempt, ?string $sound): void
+    {
+        $position = $attempt->stopped_at_question;
+        $gradedCount = $request->session()->has($this->feedbackSessionKey($attempt, $position))
+            ? $position
+            : $position - 1;
+        $sequence = $attempt->question_sequence ?? [];
+        $remaining = $quiz->questions()->whereIn('id', array_slice($sequence, $gradedCount))->get();
+
+        if ($this->isKeyFindingQuiz($quiz)) {
+            $hasUnavailable = $sound !== 'All' && $remaining->contains(fn (QuizQuestion $question) => $question->sound !== $sound);
+        } else {
+            $slug = QuizCatalog::SOUND_SLUGS[$sound] ?? null;
+            $hasUnavailable = $remaining->contains(fn (QuizQuestion $question) => $slug === null
+                || NoteSample::fromScientificPitchAnswer($question->answer, $slug) === null);
+        }
+
+        if ($attempt->sound !== $sound || $hasUnavailable) {
+            $graded = array_slice($sequence, 0, $gradedCount);
+            $attempt->question_sequence = array_merge(
+                $graded,
+                array_slice($this->buildQuestionSequence($quiz, $sound, $graded), 0, max(0, $quiz->question_count - $gradedCount)),
+            );
+        }
     }
 
     public function play(Request $request, Quiz $quiz): Response|RedirectResponse
@@ -731,13 +743,21 @@ class QuizController extends Controller
         $attempt = $this->activeAttempt($request, $quiz);
 
         if ($attempt) {
+            try {
+                $questionSequence = $this->buildQuestionSequence($quiz, $attempt->sound);
+            } catch (ValidationException) {
+                // Too few recordings left for a new draw must not trap the
+                // member in the quiz.
+                $questionSequence = $attempt->question_sequence;
+            }
+
             $request->session()->forget($this->feedbackSessionKey($attempt, $attempt->stopped_at_question));
             $attempt->answers()->delete();
             // Leaving mid-challenge drops it; it stays playable from Challenges.
             $attempt->update([
                 'challenge_id' => null,
                 'stopped_at_question' => 1,
-                'question_sequence' => $this->buildQuestionSequence($quiz, $attempt->sound),
+                'question_sequence' => $questionSequence,
                 'reference_note_sequence' => $this->buildReferenceNoteSequence($quiz),
                 'correct_answers' => 0,
             ]);
@@ -964,7 +984,7 @@ class QuizController extends Controller
         $missing = $quiz->question_count - count($sequence);
 
         if ($missing > 0) {
-            $sequence = array_merge($sequence, array_slice($this->buildQuestionSequence($quiz, $sound), 0, $missing));
+            $sequence = array_merge($sequence, array_slice($this->buildQuestionSequence($quiz, $sound, $sequence), 0, $missing));
         }
 
         return array_slice($sequence, 0, max(1, $quiz->question_count));
@@ -1138,7 +1158,12 @@ class QuizController extends Controller
             })
             ->values();
 
+        $guides = json_decode(file_get_contents(resource_path('js/data/illustratedGuides.json')), true);
+        $guide = $guides[$name] ?? null;
+        abort_unless($guide, 404);
+
         return Inertia::render('Member/IllustratedGuide', [
+            'guide' => $guide,
             'category' => $name,
             'categorySlug' => $category,
             'quizzes' => $quizzes,
@@ -1211,16 +1236,16 @@ class QuizController extends Controller
     // actually has any sound-restricted rows at all, so quizzes where every
     // question carries every sound (Find the Note, Relative Tone Pitch #1) keep
     // drawing from their full pool exactly as before.
-    private function buildQuestionSequence(Quiz $quiz, ?string $sound = null): array
+    // $played holds the questions an attempt already contains, for the
+    // key-finding quizzes that limit repeats across the whole attempt.
+    private function buildQuestionSequence(Quiz $quiz, ?string $sound = null, array $played = []): array
     {
-        $query = $quiz->questions();
         if ($this->isKeyFindingQuiz($quiz)) {
-            // Key-finding clips carry their recording type on the question
-            // itself; "All" draws from every type.
-            if ($sound && $sound !== 'All') {
-                $query->where('sound', $sound);
-            }
-        } elseif ($sound) {
+            return $this->buildKeyRecordingSequence($quiz, $sound, $played);
+        }
+
+        $query = $quiz->questions();
+        if ($sound) {
             $withSound = (clone $query)->whereHas('audioVariants', fn ($q) => $q->where('sound', $sound));
             if ($withSound->exists()) {
                 $query = $withSound;
@@ -1241,6 +1266,49 @@ class QuizController extends Controller
         $sequence = $this->fairLappedShuffle($poolIds, max(1, $quiz->question_count));
         if ($quiz->category === ModalVoicingSamples::CATEGORY && in_array($quiz->title, [ModalVoicingSamples::TITLE, MixolydianVoicingSamples::TITLE, PhrygianVoicingSamples::TITLE, LocrianVoicingSamples::TITLE, DorianVoicingSamples::TITLE, AeolianVoicingSamples::TITLE, IonianVoicingSamples::TITLE, MajorModeVoicingSamples::TITLE, MinorModeVoicingSamples::TITLE], true) || ($quiz->category === ModalVoicingSamples::CATEGORY && in_array($quiz->title, ModalVoicingLessons::titles(), true)) || ($quiz->category === ModalHarmonySamples::CATEGORY && in_array($quiz->title, ModalHarmonySamples::titles(), true)) || ($quiz->category === TonalModeScaleSamples::CATEGORY && in_array($quiz->title, [TonalModeScaleSamples::TITLE, TonalModeAllKeysSamples::TITLE, DorianScaleSamples::TITLE, DorianScaleAllKeysSamples::TITLE, LydianScaleSamples::TITLE, LydianScaleAllKeysSamples::TITLE, PhrygianScaleSamples::TITLE, PhrygianScaleAllKeysSamples::TITLE, MixolydianScaleSamples::TITLE, MixolydianScaleAllKeysSamples::TITLE, AeolianScaleSamples::TITLE, AeolianScaleAllKeysSamples::TITLE, LocrianScaleSamples::TITLE, LocrianScaleAllKeysSamples::TITLE, IonianScaleSamples::TITLE, IonianScaleAllKeysSamples::TITLE, IonianLydianScaleSamples::TITLE, DorianAeolianScaleSamples::TITLE, PhrygianLocrianScaleSamples::TITLE, MajorScaleSamples::TITLE, MajorScaleAllKeysSamples::TITLE], true))) {
             shuffle($sequence);
+        }
+
+        return $sequence;
+    }
+
+    /**
+     * Key-finding clips carry their recording type on the question itself;
+     * "All" draws from every type. See KeyRecordings for the repeat rules.
+     *
+     * @param  list<int>  $played
+     * @return list<int>
+     *
+     * @throws ValidationException when the recordings can't fill the attempt within the repeat limit
+     */
+    private function buildKeyRecordingSequence(Quiz $quiz, ?string $sound, array $played): array
+    {
+        $columns = ['id', 'answer', 'source_recording'];
+        $pool = $quiz->questions()
+            ->whereNotNull('audio_path')
+            ->when($sound && $sound !== 'All', fn ($query) => $query->where('sound', $sound))
+            ->get($columns);
+        $playedQuestions = $quiz->questions()->whereIn('id', $played)->get($columns)->keyBy('id');
+        $length = max(1, $quiz->question_count) - count($played);
+
+        $sequence = KeyRecordings::draw(
+            $pool,
+            $length,
+            collect($played)->map(fn (int $id) => $playedQuestions->get($id))->filter()->values(),
+        );
+
+        if (count($sequence) < $length) {
+            Log::warning('Too few original recordings to fill a Find the Key attempt within the repeat limit.', [
+                'quiz' => $quiz->title,
+                'sound' => $sound ?? 'All',
+                'originals' => $pool->pluck('source_recording')->filter()->unique()->count(),
+                'clips_without_known_original' => $pool->whereNull('source_recording')->count(),
+                'needed' => $length,
+                'drawn' => count($sequence),
+            ]);
+
+            throw ValidationException::withMessages([
+                'sound' => 'There are not enough recordings of this type for a full quiz yet. Please choose another type.',
+            ]);
         }
 
         return $sequence;
@@ -1319,6 +1387,13 @@ class QuizController extends Controller
         $options = QuizCatalog::soundsFor($quiz->category, $quiz->title);
         $requested = $request->string('sound')->toString();
 
+        if ($this->isKeyFindingQuiz($quiz)) {
+            $sound = $requested !== '' ? $requested : 'All';
+            abort_unless(in_array($sound, $options, true) && $this->quizHasAudioFor($quiz, $sound), 422);
+
+            return $sound;
+        }
+
         if ($requested && $this->quizHasAudioFor($quiz, $requested)) {
             return $requested;
         }
@@ -1365,7 +1440,7 @@ class QuizController extends Controller
 
     private function isKeyFindingQuiz(Quiz $quiz): bool
     {
-        return in_array($quiz->title, ['Find the Key #1', 'Find the Key #2'], true);
+        return in_array($quiz->title, KeyRecordings::QUIZ_TITLES, true);
     }
 
     // Every sound the live-mixing engine alone can already cover for this
@@ -1623,14 +1698,22 @@ class QuizController extends Controller
 
     // Key-finding recordings use recording types rather than instruments.
     // Their keyboards follow the member's instrument and Find the Note register.
-    private function defaultInstrumentKeyboardAudio(Request $request, ?string $onlyNote = null): array
-    {
+    private function defaultInstrumentKeyboardAudio(
+        Request $request,
+        ?string $onlyNote = null
+    ): array {
         $sound = $request->user()?->default_instrument;
         $sound = isset(QuizCatalog::SOUND_SLUGS[$sound]) ? $sound : 'Piano';
+
         $slug = QuizCatalog::SOUND_SLUGS[$sound];
+
         $noteQuiz = Quiz::where('title', 'Find the Note')->first();
         $map = $noteQuiz ? $this->keyboardAudioMap($noteQuiz, $sound) : [];
-        $labels = $onlyNote ? array_intersect_key(self::NOTE_SLUGS, [$onlyNote => true]) : self::NOTE_SLUGS;
+
+        // When a reference note is supplied, return audio for that note only.
+        $labels = $onlyNote
+            ? array_intersect_key(self::NOTE_SLUGS, [$onlyNote => true])
+            : self::NOTE_SLUGS;
 
         return collect($labels)->keys()->mapWithKeys(function ($label) use ($map, $slug) {
             if (isset($map[$label])) {
@@ -1638,13 +1721,16 @@ class QuizController extends Controller
             }
 
             $note = NoteSample::fromAnswer($label, 'melodic', $slug)[0] ?? null;
+
             if ($note === null) {
                 return [];
             }
 
             $path = NoteSample::path($slug, $note['degree'], $note['octave']);
 
-            return NoteSample::sampleExists($path) ? [$label => NoteSample::url($path)] : [];
+            return NoteSample::sampleExists($path)
+                ? [$label => NoteSample::url($path)]
+                : [];
         })->all();
     }
 
@@ -1679,6 +1765,9 @@ class QuizController extends Controller
 
         $feedback = $finished ? null : $request->session()->get($this->feedbackSessionKey($attempt, $position));
         $referenceNote = $finished ? null : $attempt->referenceNoteAt($position);
+        if (! $finished && $quiz->title === 'Find the Key #2' && $referenceNote === null) {
+            $referenceNote = 'G';
+        }
 
         return [
             'quiz' => [

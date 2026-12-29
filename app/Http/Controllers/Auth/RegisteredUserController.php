@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\InviteLink;
+use App\Models\Setting;
 use App\Models\User;
 use App\Role;
 use Illuminate\Auth\Events\Registered;
@@ -25,6 +26,10 @@ class RegisteredUserController extends Controller
     {
         $inviteLink = $this->inviteLinkFromSession($request);
 
+        if (! $this->canRegister($inviteLink)) {
+            return Inertia::render('Auth/SignupsClosed');
+        }
+
         return Inertia::render('Auth/Register', [
             // Only an active link is worth announcing — a switched-off one grants nothing.
             'invite' => $inviteLink?->is_active ? ['months' => $inviteLink->months] : null,
@@ -38,6 +43,13 @@ class RegisteredUserController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        $inviteLink = $this->inviteLinkFromSession($request);
+
+        // Back to the form, which explains that sign-ups are closed.
+        if (! $this->canRegister($inviteLink)) {
+            return redirect()->route('register');
+        }
+
         $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|string|lowercase|email|max:255|unique:'.User::class,
@@ -53,7 +65,7 @@ class RegisteredUserController extends Controller
             'terms_accepted_at' => now(),
         ]);
 
-        $this->inviteLinkFromSession($request)?->grantTo($user);
+        $inviteLink?->grantTo($user);
         $request->session()->forget(InviteLink::SESSION_KEY);
 
         event(new Registered($user));
@@ -61,6 +73,15 @@ class RegisteredUserController extends Controller
         Auth::login($user);
 
         return redirect(route('dashboard', absolute: false));
+    }
+
+    /**
+     * With sign-ups closed (Admin → Site settings), only guests holding an active
+     * invite link can still create an account: those links are handed out on purpose.
+     */
+    private function canRegister(?InviteLink $inviteLink): bool
+    {
+        return Setting::signupsOpen() || (bool) $inviteLink?->is_active;
     }
 
     /**

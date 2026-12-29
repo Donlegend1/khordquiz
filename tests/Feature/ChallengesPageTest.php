@@ -13,7 +13,7 @@ class ChallengesPageTest extends TestCase
 
     public function test_challenges_page_groups_the_members_own_challenges_by_status(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->subscribed()->create();
         $base = ['user_id' => $user->id, 'slug' => 'unknown-quiz', 'total' => 10, 'sent_at' => now()];
 
         Challenge::create($base + ['mine' => false, 'from_name' => 'Jordan M.', 'from_score' => 6]);

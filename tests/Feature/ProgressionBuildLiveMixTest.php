@@ -108,7 +108,7 @@ class ProgressionBuildLiveMixTest extends TestCase
     {
         $quiz = Quiz::factory()->create(['title' => 'Progression Build #1', 'category' => 'Chord Progressions', 'question_count' => 1]);
         QuizQuestion::factory()->create(['quiz_id' => $quiz->id, 'choices' => [], 'answer' => '♭7 Major - 4 Major - 1 Sus4 - 1 Major', 'audio_path' => 'progression-build-one/f-major-v1/piano/f-p069-v0.wav']);
-        $this->actingAs(User::factory()->create())->post(route('quiz.start', $quiz), ['sound' => 'Piano'])->assertRedirect();
+        $this->actingAs(User::factory()->subscribed()->create())->post(route('quiz.start', $quiz), ['sound' => 'Piano'])->assertRedirect();
         $this->post(route('quiz.answer', $quiz), ['choice' => '♭7 Major - 4 Major - 4 Sus2 - 1 Major'])->assertRedirect();
         $this->assertTrue($quiz->attempts()->firstOrFail()->answers()->firstOrFail()->correct);
     }
@@ -132,7 +132,7 @@ class ProgressionBuildLiveMixTest extends TestCase
         $this->assertSame($before, $other->fresh()->getAttributes());
         $admin = $this->actingAs(User::factory()->admin()->create())->get(route('admin.audio-quiz.lesson', ['chord-progressions', 'progression-build-1']))->assertOk()->viewData('page')['props'];
         $this->assertCount(20, $admin['quiz']['questions'][0]['audio_variants'][0]['notes']);
-        $this->actingAs(User::factory()->create())->post(route('quiz.start', $quiz), ['sound' => 'Piano'])->assertRedirect();
+        $this->actingAs(User::factory()->subscribed()->create())->post(route('quiz.start', $quiz), ['sound' => 'Piano'])->assertRedirect();
         $member = $this->get(route('quiz.play', $quiz))->assertOk()->viewData('page')['props'];
         $this->assertCount(20, $member['question']['notes']);
         $question = $quiz->questions()->whereKey($quiz->attempts()->firstOrFail()->questionIdAt(1))->firstOrFail();
