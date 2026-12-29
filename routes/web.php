@@ -38,38 +38,38 @@ Route::post('/contact', [ContactController::class, 'store'])
     ->name('contact.store');
 
 Route::get('/dashboard', DashboardController::class)
-    ->middleware(['auth', 'verified', 'profile-setup'])
+    ->middleware(['auth', 'verified', 'profile-setup', 'plan-selected'])
     ->name('dashboard');
 
 Route::get('/progress', ProgressController::class)
-    ->middleware(['auth', 'verified', 'profile-setup'])
+    ->middleware(['auth', 'verified', 'profile-setup', 'plan-selected'])
     ->name('progress');
 
 Route::patch('/progress/goal', [ProgressController::class, 'updateGoal'])
-    ->middleware(['auth', 'verified', 'profile-setup'])
+    ->middleware(['auth', 'verified', 'profile-setup', 'plan-selected'])
     ->name('progress.goal');
 
 Route::get('/settings', [SettingsController::class, 'edit'])
-    ->middleware(['auth', 'verified', 'profile-setup'])
+    ->middleware(['auth', 'verified', 'profile-setup', 'plan-selected'])
     ->name('settings');
 
 Route::delete('/settings/progress', [SettingsController::class, 'resetProgress'])
-    ->middleware(['auth', 'verified', 'profile-setup'])
+    ->middleware(['auth', 'verified', 'profile-setup', 'plan-selected'])
     ->name('settings.reset-progress');
 
 Route::patch('/settings/language', [SettingsController::class, 'updateLanguage'])
-    ->middleware(['auth', 'verified', 'profile-setup'])
+    ->middleware(['auth', 'verified', 'profile-setup', 'plan-selected'])
     ->name('settings.language');
 
 Route::patch('/settings/default-instrument', [SettingsController::class, 'updateDefaultInstrument'])
-    ->middleware(['auth', 'verified', 'profile-setup'])
+    ->middleware(['auth', 'verified', 'profile-setup', 'plan-selected'])
     ->name('settings.default-instrument');
 
 Route::patch('/settings/preferences', [SettingsController::class, 'updatePreferences'])
-    ->middleware(['auth', 'verified', 'profile-setup'])
+    ->middleware(['auth', 'verified', 'profile-setup', 'plan-selected'])
     ->name('settings.preferences');
 
-Route::middleware(['auth', 'verified', 'profile-setup'])->group(function () {
+Route::middleware(['auth', 'verified', 'profile-setup', 'plan-selected'])->group(function () {
     Route::get('/quiz', [QuizController::class, 'categories'])->name('quiz.categories');
     Route::get('/attempt-history', [ProgressController::class, 'history'])->name('quiz.history');
     Route::post('/quiz/play/{quiz:slug}/report', [QuestionReportController::class, 'store'])->middleware('throttle:10,1')->name('quiz.report');
@@ -101,7 +101,7 @@ Route::middleware(['auth', 'verified', 'profile-setup'])->group(function () {
 });
 
 // Previews built with sample data — the real features aren't built yet.
-Route::middleware(['auth', 'verified', 'profile-setup'])->group(function () {
+Route::middleware(['auth', 'verified', 'profile-setup', 'plan-selected'])->group(function () {
     Route::get('/for-you', [ProgressController::class, 'forYou'])->name('for-you');
     Route::get('/mistakes', [ProgressController::class, 'mistakes'])->name('mistakes');
     Route::get('/saved', [QuizController::class, 'saved'])->name('saved');
@@ -173,7 +173,7 @@ Route::middleware(['auth', 'verified', 'admin'])
         Route::put('/site-settings', [AdminSiteSettingsController::class, 'update'])->name('site-settings.update');
     });
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth',])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::get('/profile/export', [ProfileController::class, 'export'])->name('profile.export');

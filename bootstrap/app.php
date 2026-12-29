@@ -5,6 +5,7 @@ use App\Http\Middleware\EnsureProfileIsSetUp;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\EnsureUserIsNotSuspended;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\EnsurePlanSelected;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -25,12 +26,14 @@ return Application::configure(basePath: dirname(__DIR__))
             SetLocale::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
+            EnsurePlanSelected::class,
         ]);
 
         $middleware->alias([
             'admin' => EnsureUserIsAdmin::class,
             'quiz-access' => EnsureHasQuizAccess::class,
             'profile-setup' => EnsureProfileIsSetUp::class,
+            'plan-selected' => EnsurePlanSelected::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

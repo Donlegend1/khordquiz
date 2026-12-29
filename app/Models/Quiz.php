@@ -68,6 +68,7 @@ class Quiz extends Model
         return [
             'question_count' => 'integer',
             'is_published' => 'boolean',
+            'reference_only_keyboard_audio' => 'boolean',
             'reference_audio_tracks' => 'array',
         ];
     }

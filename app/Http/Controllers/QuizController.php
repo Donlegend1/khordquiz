@@ -1303,27 +1303,39 @@ class QuizController extends Controller
 
     // Key-finding recordings use recording types rather than instruments.
     // Their keyboards follow the member's instrument and Find the Note register.
-    private function defaultInstrumentKeyboardAudio(Request $request): array
-    {
+    private function defaultInstrumentKeyboardAudio(
+    Request $request,
+    ?string $onlyNote = null
+    ): array {
         $sound = $request->user()?->default_instrument;
         $sound = isset(QuizCatalog::SOUND_SLUGS[$sound]) ? $sound : 'Piano';
+
         $slug = QuizCatalog::SOUND_SLUGS[$sound];
+
         $noteQuiz = Quiz::where('title', 'Find the Note')->first();
         $map = $noteQuiz ? $this->keyboardAudioMap($noteQuiz, $sound) : [];
 
-        return collect(self::NOTE_SLUGS)->keys()->mapWithKeys(function ($label) use ($map, $slug) {
+        // When a reference note is supplied, return audio for that note only.
+        $labels = $onlyNote
+            ? array_intersect_key(self::NOTE_SLUGS, [$onlyNote => true])
+            : self::NOTE_SLUGS;
+
+        return collect($labels)->keys()->mapWithKeys(function ($label) use ($map, $slug) {
             if (isset($map[$label])) {
                 return [$label => $map[$label]];
             }
 
             $note = NoteSample::fromAnswer($label, 'melodic', $slug)[0] ?? null;
+
             if ($note === null) {
                 return [];
             }
 
             $path = NoteSample::path($slug, $note['degree'], $note['octave']);
 
-            return NoteSample::sampleExists($path) ? [$label => NoteSample::url($path)] : [];
+            return NoteSample::sampleExists($path)
+                ? [$label => NoteSample::url($path)]
+                : [];
         })->all();
     }
 
@@ -1358,6 +1370,9 @@ class QuizController extends Controller
 
         $feedback = $finished ? null : $request->session()->get($this->feedbackSessionKey($attempt, $position));
         $referenceNote = $finished ? null : $attempt->referenceNoteAt($position);
+        if (! $finished && $quiz->title === 'Find the Key #2' && $referenceNote === null) {
+            $referenceNote = 'G';
+        }
 
         return [
             'quiz' => [
@@ -1398,7 +1413,8 @@ class QuizController extends Controller
                     ? count(explode(' - ', $question->answer))
                     : (str_contains($question->answer, ' ') ? count(explode(' ', $question->answer)) : 1),
                 'keyboard_audio' => match ($quiz->title) {
-                    'Find the Key #1', 'Find the Key #2' => $this->defaultInstrumentKeyboardAudio($request),
+                    'Find the Key #2' => $this->defaultInstrumentKeyboardAudio($request, $referenceNote),
+                    'Find the Key #1' => $this->defaultInstrumentKeyboardAudio($request),
                     'Find the Pitch' => $this->pitchKeyboardAudioMap($attempt->sound),
                     default => $this->keyboardAudioMap($quiz, $attempt->sound)
                         ?: $this->defaultInstrumentKeyboardAudio($request),

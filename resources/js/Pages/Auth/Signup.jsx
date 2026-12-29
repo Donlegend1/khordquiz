@@ -275,7 +275,7 @@ export default function Signup({ plan: initialPlan }) {
                         </div>
 
                         {/* Payment method */}
-                        <div className="mt-5">
+                        {/* <div className="mt-5">
                             <label className="mb-1.5 block text-sm font-medium text-neutral-800">{t('Payment method')}</label>
                             <div className="grid gap-2.5 sm:grid-cols-2">
                                 {PAYMENT_METHODS.map((method) => {
@@ -300,7 +300,7 @@ export default function Signup({ plan: initialPlan }) {
                                 })}
                             </div>
                             <InputError message={errors.payment_method} className="mt-1.5" />
-                        </div>
+                        </div> */}
 
                         <div className="mt-5">
                             <label className="flex items-start gap-2.5">
